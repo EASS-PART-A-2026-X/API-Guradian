@@ -11,3 +11,8 @@ data/
 *.db-journal
 *.db-shm
 *.db-wal
+node_modules/
+dist/
+test-results/
+playwright-report/
+.ex2-cache/

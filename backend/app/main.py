@@ -1,20 +1,50 @@
 import os
-from collections.abc import Iterator
 from contextlib import asynccontextmanager
 from pathlib import Path as FilePath
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Path, Request, Response, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    Header,
+    HTTPException,
+    Path,
+    Request,
+    Response,
+    status,
+)
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import delete, update
 from sqlalchemy.engine import Engine
-from sqlmodel import Session, SQLModel, create_engine, select
+from sqlmodel import SQLModel, create_engine, select
 
+from app.auth import CurrentUser, DatabaseSession
+from app.auth import router as auth_router
+from app.checks import EndpointCheck
+from app.checks import router as checks_router
+from app.dependency_scan import DependencyLease
+from app.dependency_scan import router as dependency_router
+from app.github_import import router as github_router
+from app.inventory import ProjectSpecification
+from app.inventory import router as inventory_router
 from app.projects import ApiProject, ProjectInput, ProjectRead
+from app.source_analysis import ProjectSource, SourceAnalysis
+from app.source_analysis import router as source_router
+from app.verification import VerificationRun
+from app.verification import router as verification_router
 
 DEFAULT_DATABASE_URL = "sqlite:///data/api_guardian.db"
 ProjectId = Annotated[int, Path(ge=1, le=2**63 - 1)]
+
+
+def verify_request(
+    request: Request, x_api_guardian: Annotated[str | None, Header()] = None
+) -> None:
+    # Cross-origin HTML forms cannot send this header, and no CORS policy
+    # permits other origins to send authenticated writes.
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and x_api_guardian != "1":
+        raise HTTPException(403, "Missing request verification header")
 
 
 def initialize_database(engine: Engine) -> None:
@@ -25,17 +55,33 @@ def initialize_database(engine: Engine) -> None:
         schema = connection.exec_driver_sql(
             "SELECT sql FROM sqlite_schema WHERE type = 'table' AND name = 'api_projects'"
         ).scalar_one_or_none()
-        if schema is None or "AUTOINCREMENT" in schema.upper():
+        if schema is None:
             SQLModel.metadata.create_all(connection)
+            return
+
+        columns = {
+            row[1]
+            for row in connection.exec_driver_sql("PRAGMA table_info(api_projects)")
+        }
+        if "AUTOINCREMENT" in schema.upper():
+            if "owner_id" not in columns:
+                connection.exec_driver_sql(
+                    "ALTER TABLE api_projects ADD COLUMN owner_id INTEGER REFERENCES users(id)"
+                )
+            SQLModel.metadata.create_all(connection)
+            connection.exec_driver_sql(
+                "CREATE INDEX IF NOT EXISTS ix_api_projects_owner_id ON api_projects(owner_id)"
+            )
             return
 
         connection.exec_driver_sql(
             "ALTER TABLE api_projects RENAME TO api_projects_old"
         )
         SQLModel.metadata.create_all(connection)
+        owner_column = "owner_id" if "owner_id" in columns else "NULL"
         connection.exec_driver_sql(
-            "INSERT INTO api_projects (id, name, base_url, description) "
-            "SELECT id, name, base_url, description FROM api_projects_old"
+            "INSERT INTO api_projects (id, name, base_url, description, owner_id) "
+            f"SELECT id, name, base_url, description, {owner_column} FROM api_projects_old"
         )
         connection.exec_driver_sql("DROP TABLE api_projects_old")
 
@@ -55,7 +101,27 @@ def create_app(database_url: str | None = None) -> FastAPI:
         finally:
             engine.dispose()
 
-    app = FastAPI(title="API Guardian", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(
+        title="API Guardian",
+        version="0.2.0",
+        lifespan=lifespan,
+        dependencies=[Depends(verify_request)],
+    )
+    app.state.engine = engine
+    app.include_router(auth_router)
+    app.include_router(inventory_router)
+    app.include_router(checks_router)
+    app.include_router(source_router)
+    app.include_router(github_router)
+    app.include_router(dependency_router)
+    app.include_router(verification_router)
+
+    @app.middleware("http")
+    async def protect_requests(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith(("/auth", "/projects")):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def redact_base_url_errors(
@@ -64,17 +130,18 @@ def create_app(database_url: str | None = None) -> FastAPI:
         errors = [error.copy() for error in exc.errors()]
         for error in errors:
             location = tuple(error["loc"])
-            if location == ("body",) or location[:2] == ("body", "base_url"):
+            if (
+                request.url.path.startswith("/auth")
+                or request.url.path.endswith("/verifications")
+                or location == ("body",)
+                or location[:2] == ("body", "base_url")
+                or location[:2] == ("body", "content")
+                or location[:2] == ("body", "repository")
+            ):
                 error.pop("input", None)
         return await request_validation_exception_handler(
             request, RequestValidationError(errors)
         )
-
-    def get_session() -> Iterator[Session]:
-        with Session(engine) as session:
-            yield session
-
-    ProjectSession = Annotated[Session, Depends(get_session)]
 
     def project_not_found() -> HTTPException:
         return HTTPException(status.HTTP_404_NOT_FOUND, "API project not found")
@@ -84,8 +151,16 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return {"status": "ok"}
 
     @app.post("/projects", status_code=status.HTTP_201_CREATED)
-    def create_project(body: ProjectInput, session: ProjectSession) -> ProjectRead:
-        project = ApiProject.model_validate(body.model_dump(mode="json"))
+    def create_project(
+        body: ProjectInput, session: DatabaseSession, user: CurrentUser
+    ) -> ProjectRead:
+        project = ApiProject.model_validate(
+            {
+                **body.model_dump(mode="json"),
+                "base_url": str(body.base_url) if body.base_url else "",
+                "owner_id": user.id,
+            }
+        )
         session.add(project)
         session.flush()
         result = ProjectRead.model_validate(project)
@@ -93,24 +168,40 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return result
 
     @app.get("/projects", response_model=list[ProjectRead])
-    def list_projects(session: ProjectSession) -> list[ApiProject]:
-        return list(session.exec(select(ApiProject).order_by(ApiProject.id)).all())
+    def list_projects(session: DatabaseSession, user: CurrentUser) -> list[ApiProject]:
+        return list(
+            session.exec(
+                select(ApiProject)
+                .where(ApiProject.owner_id == user.id)
+                .order_by(ApiProject.id)
+            ).all()
+        )
 
     @app.get("/projects/{project_id}", response_model=ProjectRead)
-    def read_project(project_id: ProjectId, session: ProjectSession) -> ApiProject:
+    def read_project(
+        project_id: ProjectId, session: DatabaseSession, user: CurrentUser
+    ) -> ApiProject:
         project = session.get(ApiProject, project_id)
-        if project is None:
+        if project is None or project.owner_id != user.id:
             raise project_not_found()
         return project
 
     @app.put("/projects/{project_id}")
     def replace_project(
-        project_id: ProjectId, body: ProjectInput, session: ProjectSession
+        project_id: ProjectId,
+        body: ProjectInput,
+        session: DatabaseSession,
+        user: CurrentUser,
     ) -> ProjectRead:
         statement = (
             update(ApiProject)
-            .where(ApiProject.id == project_id)
-            .values(**body.model_dump(mode="json"))
+            .where(ApiProject.id == project_id, ApiProject.owner_id == user.id)
+            .values(
+                **{
+                    **body.model_dump(mode="json"),
+                    "base_url": str(body.base_url) if body.base_url else "",
+                }
+            )
             .returning(ApiProject)
         )
         project = session.exec(statement).scalar_one_or_none()
@@ -121,10 +212,35 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return result
 
     @app.delete("/projects/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
-    def delete_project(project_id: ProjectId, session: ProjectSession) -> Response:
+    def delete_project(
+        project_id: ProjectId, session: DatabaseSession, user: CurrentUser
+    ) -> Response:
+        project = session.get(ApiProject, project_id)
+        if project is None or project.owner_id != user.id:
+            raise project_not_found()
+        session.exec(
+            delete(EndpointCheck).where(EndpointCheck.project_id == project_id)
+        )
+        session.exec(
+            delete(VerificationRun).where(VerificationRun.project_id == project_id)
+        )
+        session.exec(
+            delete(DependencyLease).where(DependencyLease.project_id == project_id)
+        )
+        session.exec(
+            delete(SourceAnalysis).where(SourceAnalysis.project_id == project_id)
+        )
+        session.exec(
+            delete(ProjectSource).where(ProjectSource.project_id == project_id)
+        )
+        session.exec(
+            delete(ProjectSpecification).where(
+                ProjectSpecification.project_id == project_id
+            )
+        )
         statement = (
             delete(ApiProject)
-            .where(ApiProject.id == project_id)
+            .where(ApiProject.id == project_id, ApiProject.owner_id == user.id)
             .returning(ApiProject.id)
         )
         if session.exec(statement).scalar_one_or_none() is None:

@@ -21,12 +21,14 @@ class ProjectInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     name: ProjectName
-    base_url: HttpUrl
+    base_url: HttpUrl | None = None
     description: ProjectDescription | None = None
 
     @field_validator("base_url")
     @classmethod
-    def validate_base_url(cls, url: HttpUrl) -> HttpUrl:
+    def validate_base_url(cls, url: HttpUrl | None) -> HttpUrl | None:
+        if url is None:
+            return None
         if url.username is not None or url.password is not None:
             raise ValueError("Base URL must not include credentials")
         if url.query is not None or url.fragment is not None:
@@ -39,8 +41,13 @@ class ProjectRead(BaseModel):
 
     id: int
     name: ProjectName
-    base_url: HttpUrl
+    base_url: HttpUrl | None
     description: ProjectDescription | None
+
+    @field_validator("base_url", mode="before")
+    @classmethod
+    def empty_url(cls, value):
+        return value or None
 
 
 class ApiProject(SQLModel, table=True):
@@ -51,3 +58,5 @@ class ApiProject(SQLModel, table=True):
     name: str
     base_url: str
     description: str | None = None
+
+    owner_id: int | None = Field(default=None, foreign_key="users.id", index=True)

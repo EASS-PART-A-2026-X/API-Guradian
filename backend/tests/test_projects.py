@@ -19,6 +19,14 @@ def database_url(tmp_path):
 @pytest.fixture
 def client(database_url):
     with TestClient(create_app(database_url)) as test_client:
+        test_client.headers["X-API-Guardian"] = "1"
+        assert (
+            test_client.post(
+                "/auth/register",
+                json={"username": "tester", "password": "test-password-123"},
+            ).status_code
+            == 201
+        )
         yield test_client
 
 
@@ -95,7 +103,7 @@ def test_url_validation_does_not_echo_credentials(client, method):
 def test_invalid_update_leaves_project_intact(client):
     project = client.post("/projects", json=PROJECT).json()
     path = f"/projects/{project['id']}"
-    assert client.put(path, json={"name": "Missing base URL"}).status_code == 422
+    assert client.put(path, json={"name": "   "}).status_code == 422
     assert client.get(path).json() == project
 
 
@@ -114,6 +122,11 @@ def test_invalid_project_id_returns_422(client, project_id):
 
 def test_writes_survive_restarting_the_app(database_url):
     with TestClient(create_app(database_url)) as first:
+        first.headers["X-API-Guardian"] = "1"
+        first.post(
+            "/auth/register",
+            json={"username": "tester", "password": "test-password-123"},
+        )
         retained = first.post("/projects", json=PROJECT)
         removed = first.post("/projects", json=PROJECT)
         assert retained.status_code == removed.status_code == 201
@@ -124,6 +137,10 @@ def test_writes_survive_restarting_the_app(database_url):
         assert first.delete(removed_path).status_code == 204
 
     with TestClient(create_app(database_url)) as restarted:
+        restarted.headers["X-API-Guardian"] = "1"
+        restarted.post(
+            "/auth/login", json={"username": "tester", "password": "test-password-123"}
+        )
         assert restarted.get(retained_path).json() == updated.json()
         assert restarted.get(removed_path).status_code == 404
         assert restarted.get("/projects").json() == [updated.json()]
@@ -133,12 +150,17 @@ def test_writes_survive_restarting_the_app(database_url):
         assert restarted.get(removed_path).status_code == 404
 
 
-def test_legacy_database_preserves_records_and_stops_reusing_ids(tmp_path):
+@pytest.mark.parametrize("autoincrement", [False, True])
+def test_legacy_database_preserves_records_and_stops_reusing_ids(
+    tmp_path, autoincrement, monkeypatch
+):
     url = f"sqlite:///{(tmp_path / 'legacy.db').as_posix()}"
     engine = create_engine(url)
     with engine.begin() as connection:
         connection.exec_driver_sql(
-            "CREATE TABLE api_projects (id INTEGER NOT NULL PRIMARY KEY, "
+            "CREATE TABLE api_projects (id INTEGER NOT NULL PRIMARY KEY "
+            + ("AUTOINCREMENT" if autoincrement else "")
+            + ", "
             "name VARCHAR NOT NULL, base_url VARCHAR NOT NULL, description VARCHAR)"
         )
         connection.exec_driver_sql(
@@ -148,10 +170,32 @@ def test_legacy_database_preserves_records_and_stops_reusing_ids(tmp_path):
     engine.dispose()
 
     with TestClient(create_app(url)) as client:
+        client.headers["X-API-Guardian"] = "1"
+        client.post(
+            "/auth/register",
+            json={"username": "tester", "password": "test-password-123"},
+        )
+        assert client.get("/projects/7").status_code == 404
+        assert client.get("/projects").json() == []
+        with client.app.state.engine.connect() as connection:
+            row = connection.exec_driver_sql(
+                "SELECT name, owner_id FROM api_projects WHERE id = 7"
+            ).one()
+            assert row == (PROJECT["name"], None)
+
+        from app.assign_legacy_projects import main as assign_legacy
+
+        monkeypatch.setenv("DATABASE_URL", url)
+        monkeypatch.setattr("sys.argv", ["assign_legacy_projects", "tester"])
+        assign_legacy()
         assert client.get("/projects/7").json() == {"id": 7, **PROJECT}
         assert client.delete("/projects/7").status_code == 204
 
     with TestClient(create_app(url)) as restarted:
+        restarted.headers["X-API-Guardian"] = "1"
+        restarted.post(
+            "/auth/login", json={"username": "tester", "password": "test-password-123"}
+        )
         created = restarted.post("/projects", json=PROJECT)
         assert created.status_code == 201
         assert created.json()["id"] > 7

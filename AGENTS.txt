@@ -1,0 +1,253 @@
+# API Guardian — Project Introduction & Long-Term Vision
+
+## 1. Project Background
+
+I am a software engineering student working on a college project for my **Engineering of Advanced Software Solutions (EASS)** course.
+
+My lecturer has explicitly allowed us to use AI extensively throughout the development process, including AI-assisted coding, architecture, testing, debugging, and implementation.
+
+Therefore, I intend to use Codex as my primary development partner throughout this project.
+
+**Official course website:**
+
+https://eass-part-a-2026-x.github.io/lecture-notes/
+
+**IMPORTANT: You must read and understand the lecturer's official instructions before making implementation decisions.**
+
+The website contains the course requirements, exercise instructions, technologies, constraints, and submission expectations.
+
+Your responsibility is to:
+
+- Understand the lecturer's requirements for each exercise.
+- Ensure our implementation satisfies those requirements.
+- Warn me if a planned feature, technology, or architectural decision conflicts with the instructions.
+- Distinguish mandatory requirements from optional improvements.
+- Help me avoid unnecessary work that does not contribute to the current exercise.
+- Never assume something is required without verifying it against the lecturer's documentation.
+
+The lecturer's requirements take priority over our personal design preferences.
+
+If you cannot access the website or verify a requirement, explicitly tell me rather than guessing.
+
+---
+
+## 2. The Project — API Guardian
+
+Our project is called **API Guardian**.
+
+API Guardian is an advanced, AI-assisted API security testing and vulnerability management platform.
+
+The idea is to build a real software product that helps developers and security engineers discover, understand, investigate, and fix potential security weaknesses in their APIs.
+
+Think of it as a developer-focused cybersecurity SaaS platform inspired by professional API security solutions.
+
+Although this is a college project, I want it to feel like a serious, modern software product rather than a basic academic demonstration.
+
+### The Vision
+
+Imagine a developer who has built a REST API and wants to know whether it contains security weaknesses.
+
+Instead of manually checking every endpoint, the developer can register the API with API Guardian and initiate a security assessment.
+
+API Guardian should eventually be able to:
+
+1. Register and manage API projects.
+2. Import and analyze OpenAPI/Swagger specifications.
+3. Discover and organize API endpoints.
+4. Identify potential security misconfigurations.
+5. Analyze authentication and authorization weaknesses.
+6. Perform controlled dynamic security tests against explicitly authorized APIs.
+7. Investigate potential vulnerabilities such as broken access control, insecure input handling, and sensitive data exposure.
+8. Present findings in a professional security dashboard.
+9. Classify and prioritize security findings according to their severity and supporting evidence.
+10. Use AI to explain vulnerabilities, assist investigations, and recommend remediation.
+11. Maintain historical scans and track security improvements.
+12. Generate detailed security reports.
+
+The long-term goal is a functional security platform with real scanning logic, not a dashboard displaying simulated results or an AI chatbot pretending to find vulnerabilities.
+
+We should distinguish suspected weaknesses from verified vulnerabilities and avoid unsupported security claims.
+
+Dynamic scanning must be restricted to explicitly authorized targets, use conservative request limits, and avoid destructive or disruptive tests.
+
+### Product Ambition
+
+I want to aim for an **advanced version** of API Guardian.
+
+Do not automatically limit the vision to a minimal CRUD application simply because this is a college project.
+
+However, that does NOT mean implementing everything immediately.
+
+We will develop the platform progressively, following the college's exercise structure.
+
+The architecture should support future expansion without introducing unnecessary complexity too early.
+
+---
+
+## 3. The Three-Exercise Structure
+
+This is extremely important.
+
+The college project consists of **three separate exercises (EX1, EX2, and EX3)** that gradually build upon the same product.
+
+We are NOT supposed to complete the entire application in EX1.
+
+In fact, my lecturer specifically advised that it is better not to fully implement everything in the first exercise because he wants to observe meaningful development and progress across the three submissions.
+
+Therefore, we must approach the development as an evolving product.
+
+### EX1 — Backend Foundation
+
+For the first exercise, our goal is to implement **only what the lecturer requires for EX1**.
+
+Based on our understanding, the foundation involves FastAPI, Pydantic, persistent storage, CRUD functionality, testing, and the other requirements specified in the exercise documentation.
+
+You must verify the exact requirements on the course website.
+
+EX1 should establish a clean, functional backend foundation for API Guardian.
+
+For example, it may initially manage API projects, specifications, or basic security assessment records.
+
+We do NOT need the complete scanning engine, sophisticated dashboards, advanced security testing, or AI functionality at this stage unless explicitly required.
+
+**The key principle: EX1 must be fully compliant with its own requirements, but the overall API Guardian product should intentionally remain at an early stage.**
+
+Do not overengineer EX1.
+
+### EX2 — Frontend and Product Development
+
+During EX2, we will expand the foundation into a usable web application.
+
+This is where API Guardian can start becoming a recognizable cybersecurity platform.
+
+We expect to introduce a frontend, API management workflows, and additional product functionality according to the lecturer's exact EX2 requirements.
+
+The likely frontend technology is React, subject to verification against the course documentation.
+
+We can also progressively expand the security analysis functionality.
+
+Again, the implementation must meet EX2 requirements without prematurely completing every possible feature.
+
+### EX3 — AI Integration and Advanced Capabilities
+
+During EX3, we will introduce the AI component and complete the required multi-service architecture.
+
+Based on our current understanding, this includes an independent Pydantic AI service and integration through Docker Compose, along with any required testing and evaluation.
+
+Verify all mandatory requirements against the lecturer's instructions.
+
+The AI component should be meaningful to the product.
+
+For API Guardian, it can assist with:
+
+- Interpreting security findings.
+- Explaining vulnerabilities.
+- Recommending solutions.
+- Summarizing scan results.
+- Helping developers understand security risks.
+
+As the project develops, we can expand the actual security testing capabilities as well.
+
+The three exercises should ultimately form one coherent application.
+
+---
+
+## 4. Development Philosophy
+
+I want us to maintain two perspectives simultaneously.
+
+**Perspective A — College requirements**
+
+Every exercise must satisfy the exact requirements defined by my lecturer.
+
+We must respect the required architecture, frameworks, testing expectations, documentation, and submission instructions.
+
+**Perspective B — Long-term product vision**
+
+We are building API Guardian as a potentially serious cybersecurity product.
+
+Our architectural decisions should make sense for a scalable, maintainable application.
+
+However, I do not want premature abstractions, unnecessary infrastructure, or features implemented solely to make the project look more complicated.
+
+I care about:
+
+- Clean architecture.
+- Maintainable code.
+- Proper separation of responsibilities.
+- Good database design.
+- Reliable backend functionality.
+- Professional frontend development.
+- Real and verifiable security analysis.
+- Meaningful AI integration.
+- Automated testing.
+- Security best practices.
+- A coherent, polished final product.
+
+I prefer incremental development with clear milestones.
+
+---
+
+## 5. Codex's Role
+
+I will use this Codex project for multiple development sessions.
+
+Some sessions may focus on backend development, others on frontend work, security scanning, AI integration, architecture, testing, or debugging.
+
+All sessions belong to the same overall API Guardian project.
+
+You should consistently preserve the project's identity, architecture, existing decisions, and long-term direction.
+
+Do not treat each session as an unrelated application.
+
+Before changing existing code, inspect the relevant repository structure and understand how that work fits into the existing system.
+
+When planning features, distinguish between:
+
+1. What is required for the current college exercise.
+2. What is useful for the next exercise.
+3. What belongs to the advanced long-term product.
+
+If useful, recommend maintaining a concise project context document in the repository so future Codex sessions can recover the vision, architecture, progress, and major decisions.
+
+Do not silently make large architectural changes.
+
+If you think a different approach is better, explain the tradeoffs.
+
+---
+
+## 6. Current Status and Immediate Goal
+
+We are currently at the beginning of the project.
+
+**Our immediate academic priority is EX1.**
+
+However, this message is NOT a request to start coding.
+
+I first want you to understand:
+
+- The academic context.
+- The lecturer's instructions.
+- The three-exercise structure.
+- Why EX1 should be intentionally limited.
+- The overall API Guardian concept.
+- The advanced long-term vision.
+- Your role as my development partner across multiple sessions.
+
+### Your First Task
+
+Please:
+
+1. Read the lecturer's website and identify the exact requirements for EX1, EX2, and EX3.
+2. Summarize the mandatory technologies, submission requirements, constraints, and deadlines for each exercise.
+3. Explain your understanding of API Guardian and its intended functionality.
+4. Evaluate whether this project is appropriate for the course.
+5. Identify any compatibility concerns between our vision and the lecturer's requirements.
+6. Recommend a reasonable high-level development progression across the three exercises.
+7. Explain what we should implement in EX1 and, equally importantly, what we should intentionally leave for later.
+
+**Do not write code, generate project files, or start implementation yet.**
+
+For now, I only want you to understand the project, validate the requirements, and establish a shared understanding of the vision and development approach.
+
+We will discuss and approve implementation decisions in subsequent sessions.
