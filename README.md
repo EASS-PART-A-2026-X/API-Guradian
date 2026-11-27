@@ -1,14 +1,28 @@
-# API Guardian — EX2
+# API Guardian
 
-API security analysis for FastAPI, Flask and Django/DRF projects. Import a ZIP or public GitHub repository, inspect entry points and source traces, review fix suggestions, and check dependencies against OSV. Accounts and projects are private to each user.
+API Guardian helps developers inspect Python API projects for potential security weaknesses. Upload a ZIP or import a public GitHub repository, discover entry points, follow code evidence and review suggestions. Supported frameworks: **FastAPI, Flask and Django/DRF**.
 
-**Stack:** React + Vite + TypeScript frontend, FastAPI + Pydantic backend, SQLite storage. Static findings identify potential weaknesses; optional local-lab checks verify specific access-control behavior.
+**Stack:** React + Vite + TypeScript, FastAPI + Pydantic, SQLModel + SQLite.
 
-## Run locally
+```text
+Browser (:5173) -> Vite /api proxy -> FastAPI (:8000) -> SQLite
+```
 
-Requires **Python 3.12–3.14**, [uv](https://docs.astral.sh/uv/getting-started/installation/), **Node.js 22.12+** and npm. Open two PowerShell terminals in the repository root.
+Only the backend accesses the database. Uploaded code is analyzed without executing it. Static findings are potential weaknesses; optional local-lab checks demonstrate specific access-control behavior.
 
-**Backend:**
+## EX1 — Backend foundation
+
+Project CRUD API, Pydantic validation, persistent SQLite storage, automated backend tests and a non-root Docker image. EX2 extends this backend with authentication, ownership and analysis routes.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/health` | Health check |
+| POST, GET | `/projects` | Create/list projects |
+| GET, PUT, DELETE | `/projects/{id}` | Read/update/delete a project |
+
+Current project routes require sign-in. Invalid input returns `422`; missing or another user's projects return `404`. [Complete API reference](docs/ex2-guide.md#api).
+
+**Run locally** — Python **3.12–3.14** and [uv](https://docs.astral.sh/uv/getting-started/installation/) required. From the repository root:
 
 ```powershell
 cd backend
@@ -16,7 +30,36 @@ uv sync --locked
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-**Frontend:**
+[API docs](http://127.0.0.1:8000/docs) · [Health](http://127.0.0.1:8000/health). SQLite is created at `backend/data/api_guardian.db`; data and `.env` are excluded from Git. On later starts, skip dependency installation unless dependencies changed.
+
+**Backend tests** — from `backend/`:
+
+```sh
+uv run --locked pytest
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+```
+
+**Docker alternative** — start Docker with Linux containers, free port 8000 and run from the repository root:
+
+```sh
+docker build -t api-guardian-backend:ex2 ./backend
+docker volume create api-guardian-ex2-data
+docker run -d --name api-guardian-backend-ex2 -p 127.0.0.1:8000:8000 -v api-guardian-ex2-data:/app/data api-guardian-backend:ex2
+```
+
+The current EX2 image includes the evolved EX1 backend. Docker data lives in the named volume, separately from local data. Keep that volume when replacing the container. Stop/start with `docker stop api-guardian-backend-ex2` / `docker start api-guardian-backend-ex2`.
+
+Docker execution was **not verified in the editing environment**. [Docker logs, rebuild and persistence instructions](docs/ex2-guide.md#run-ex2-with-the-backend-in-docker).
+
+## EX2 — Browser application and security analysis
+
+- Private user accounts and browser CRUD with validation, loading/error states and recovery.
+- ZIP/GitHub source import, discovered entry points, security dashboard and highlighted file/line evidence.
+- Input -> helper -> operation traces, reviewable fix suggestions and optional OSV dependency checks.
+- Automated browser flows, responsive layout and persistent header/sidebar navigation.
+
+**Run the frontend** — Node.js **22.12+** and npm required. Keep the backend running and open a second PowerShell terminal in the repository root:
 
 ```powershell
 cd frontend
@@ -25,43 +68,13 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-On later starts, skip `uv sync` and `npm.cmd ci` unless dependencies changed. Stop with **Ctrl+C**. Restart the backend after backend code changes; Vite refreshes frontend changes automatically.
+Open **[API Guardian](http://127.0.0.1:5173)**. On later starts, skip `npm.cmd ci` unless dependencies changed. Stop either server with **Ctrl+C**. On macOS/Linux, use `npm` and start the backend through `uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000` from `backend/`.
 
-Open **[the app](http://127.0.0.1:5173)**. [API docs](http://127.0.0.1:8000/docs) · [Health check](http://127.0.0.1:8000/health).
+Choose **Create account**, create a project, then open its analysis and upload a ZIP or select GitHub import. Try `frontend/tests/fixtures/security-review.zip` for a static example; never execute that fixture. GitHub imports and OSV lookups need internet access. Suggestions use deterministic rules and never change files automatically.
 
-A fresh database requires **Create account**. Then create a project, open its analysis and upload a ZIP or choose GitHub import. Try `frontend/tests/fixtures/security-review.zip` for a static example; never execute that fixture.
+**Existing local demo:** `guardian_demo` / `z5WvbQm-Ln4FnB-8m5KN7WRH`. This account exists only in the original local database; new clones and Docker require registration.
 
-**Existing local demo:** username `guardian_demo`, password `z5WvbQm-Ln4FnB-8m5KN7WRH`. This account exists only in the original local database; it is not seeded in a clone or Docker.
-
-If `uv` is missing, install it using the link above. The existing local backend can start directly once `.venv` exists. The Windows PATH line handles terminals that cannot find an installed Node.js; `npm.cmd` avoids PowerShell script-policy issues. For other platforms/configuration, see the [detailed setup guide](docs/ex2-guide.md#first-time-setup-or-dependency-updates).
-
-## Docker backend
-
-Requires a running Docker Engine with Linux containers. Stop the local backend on port 8000 first. From the repository root:
-
-```sh
-docker build -t api-guardian-backend:ex2 ./backend
-docker volume create api-guardian-ex2-data
-docker run -d --name api-guardian-backend-ex2 -p 127.0.0.1:8000:8000 -v api-guardian-ex2-data:/app/data api-guardian-backend:ex2
-```
-
-Run the frontend on the host using the commands above. It connects to the published backend port automatically. Docker stores accounts/projects in the named volume, separately from the local `backend/data/api_guardian.db`.
-
-Stop/start with `docker stop api-guardian-backend-ex2` / `docker start api-guardian-backend-ex2`; inspect failures with `docker logs api-guardian-backend-ex2`. Reuse the same volume when replacing the container to preserve data.
-
-Docker execution has **not been verified in the editing environment**. [Full Docker, rebuild and persistence instructions](docs/ex2-guide.md#run-ex2-with-the-backend-in-docker).
-
-## Tests
-
-From `backend/`:
-
-```sh
-uv run --locked pytest
-uv run --locked ruff check .
-uv run --locked ruff format --check .
-```
-
-From `frontend/`, after installing dependencies:
+**Frontend verification** — from `frontend/` after dependency installation:
 
 ```powershell
 npm.cmd run build
@@ -69,14 +82,27 @@ npx.cmd playwright install chromium
 npm.cmd test
 ```
 
-Browser tests start their own servers on **5174, 8010, 8012 and 8013**; keep those ports free and create `backend/.venv` first. To use installed Edge instead of downloading Chromium, set `$env:PLAYWRIGHT_CHANNEL='msedge'` before `npm.cmd test`.
+Tests start isolated servers on **5174, 8010, 8012 and 8013**; free these ports and create `backend/.venv` first. For installed Edge, skip the Chromium download and set `$env:PLAYWRIGHT_CHANNEL='msedge'` before testing. Backend/browser checks and the production build passed locally; GitHub/OSV upstream responses are substituted in automated tests.
 
-Local backend/browser checks and the production build passed during development. Automated GitHub/OSV responses are substituted; application routes and SQLite persistence run for real. [Test scope and manual demo](docs/ex2-guide.md#verify-ex2).
+The Docker workflow runs the backend in its container and the frontend on the host. The independent Pydantic AI service and full three-service Compose setup remain **EX3** work.
 
-## More details
+## Open source used
 
-- [Feature guide, optional runtime lab, troubleshooting and API reference](docs/ex2-guide.md)
-- [Security rules and analysis limitations](docs/security-analysis.md)
-- [EX2 demonstration and submission checklist](docs/ex2-guide.md#ex2-demonstration-and-submission)
+Yes: API Guardian uses open-source components. These are dependencies/tools, rather than evidence of upstream contributions.
 
-EX2 provides browser CRUD, persistence, validation/error recovery and automated flows. The independent Pydantic AI service and full Compose deployment are EX3 work. Codex assisted implementation and verification; fix suggestions currently use deterministic rules and never apply changes automatically.
+| Components | Use |
+| --- | --- |
+| [FastAPI](https://github.com/fastapi/fastapi), [Pydantic](https://github.com/pydantic/pydantic), [Uvicorn](https://github.com/Kludex/uvicorn) | HTTP API, validation and server |
+| [SQLModel](https://github.com/fastapi/sqlmodel), [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy), [SQLite](https://www.sqlite.org/) | Models and persistence |
+| [React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [TypeScript](https://github.com/microsoft/TypeScript) | Browser interface and build |
+| [HTTPX2](https://github.com/pydantic/httpx2), [AnyIO](https://github.com/agronholm/anyio), [PyYAML](https://github.com/yaml/pyyaml) | HTTP clients, async deadlines and YAML parsing |
+| [pytest](https://github.com/pytest-dev/pytest), [Playwright](https://github.com/microsoft/playwright), [Ruff](https://github.com/astral-sh/ruff), [uv](https://github.com/astral-sh/uv) | Tests, linting and Python environment tooling |
+| [OSV](https://github.com/google/osv.dev) | External open-source vulnerability advisory service |
+
+**Upstream contributions:** no PR links or merge evidence are currently documented in this repository. Using these components does not establish the course's contribution requirement. [Component licenses and contribution status](docs/open-source.md).
+
+## Documentation and AI use
+
+[Detailed setup and troubleshooting](docs/ex2-guide.md) · [Security rules and limitations](docs/security-analysis.md) · [EX2 demo/submission checklist](docs/ex2-guide.md#ex2-demonstration-and-submission).
+
+Codex assisted implementation, tests and documentation. The student is responsible for understanding and verifying submitted work. Fix guidance is illustrative, not an automatically applied or tested project patch.
