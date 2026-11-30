@@ -11,7 +11,7 @@ from sqlmodel import Field as Column
 from sqlmodel import SQLModel
 
 from app.auth import CurrentUser, DatabaseSession
-from app.projects import ApiProject
+from app.project_access import access_project
 
 MAX_CONTENT = 2_000_000
 METHODS = {"get", "post", "put", "patch", "delete", "head", "options", "trace"}
@@ -286,9 +286,7 @@ router = APIRouter(prefix="/projects", tags=["API workspace"])
 def get_inventory(
     project_id: ProjectId, session: DatabaseSession, user: CurrentUser
 ) -> Inventory | None:
-    project = session.get(ApiProject, project_id)
-    if project is None or project.owner_id != user.id:
-        raise HTTPException(404, "API project not found")
+    access_project(project_id, session, user)
     saved = session.get(ProjectSpecification, project_id)
     return Inventory.model_validate_json(saved.inventory_json) if saved else None
 
@@ -300,9 +298,7 @@ def import_specification(
     session: DatabaseSession,
     user: CurrentUser,
 ) -> Inventory:
-    project = session.get(ApiProject, project_id)
-    if project is None or project.owner_id != user.id:
-        raise HTTPException(404, "API project not found")
+    access_project(project_id, session, user)
     try:
         inventory = parse_specification(body)
     except ValidationError as error:
@@ -326,9 +322,7 @@ def import_specification(
     # Serialize writes against deletion so an import cannot create an orphan.
     session.connection().exec_driver_sql("BEGIN IMMEDIATE")
     session.expire_all()
-    project = session.get(ApiProject, project_id)
-    if project is None or project.owner_id != user.id:
-        raise HTTPException(404, "API project not found")
+    access_project(project_id, session, user)
     statement = insert(ProjectSpecification).values(
         project_id=project_id, inventory_json=inventory.model_dump_json(by_alias=True)
     )

@@ -8,6 +8,8 @@ import { CodeFindingCards } from "./code-findings";
 import { SourceViewer } from "./source-investigation";
 import { DependencyPanel } from "./dependency-panel";
 import { AIReviewPanel } from "./ai-review";
+import { CompanySettings, useCompanies } from "./company-workspaces";
+import { FindingDiscussion } from "./finding-discussion";
 
 export const workspacePages = [
   "overview",
@@ -142,6 +144,7 @@ export function WorkspaceView({
   data,
   preferences,
   username,
+  userId,
   onReload,
   onPreferences,
 }: {
@@ -149,6 +152,7 @@ export function WorkspaceView({
   data: WorkspaceData;
   preferences: Preferences;
   username: string;
+  userId: number;
   onReload: () => Promise<void>;
   onPreferences: (p: Preferences) => void;
 }) {
@@ -241,11 +245,14 @@ export function WorkspaceView({
       {page === "history" && <ScanHistory data={data} />}
       {page === "reports" && <Reports data={data} />}
       {page === "settings" && (
-        <Settings
-          preferences={preferences}
-          username={username}
-          onSaved={onPreferences}
-        />
+        <>
+          <Settings
+            preferences={preferences}
+            username={username}
+            onSaved={onPreferences}
+          />
+          <CompanySettings userId={userId} />
+        </>
       )}
     </section>
   );
@@ -667,6 +674,14 @@ function FindingDetail({
           </p>
         )}
       </form>
+      {item.analysis && (
+        <FindingDiscussion
+          projectId={item.project.id}
+          findingId={finding.id}
+          sha256={item.analysis.sha256}
+          refreshedAt={finding.review.updated_at}
+        />
+      )}
     </section>
   );
 }
@@ -1144,6 +1159,7 @@ function markdown(report: ReportDetail) {
   return lines.join("\n\n");
 }
 function Reports({ data }: { data: WorkspaceData }) {
+  const { active } = useCompanies();
   const [reports, setReports] = useState<Report[]>([]);
   const [detail, setDetail] = useState<ReportDetail | null>(null);
   const [title, setTitle] = useState("");
@@ -1267,7 +1283,7 @@ function Reports({ data }: { data: WorkspaceData }) {
                 <td>
                   <button
                     className="delete-button"
-                    disabled={busy}
+                    disabled={busy || active?.role === "member"}
                     onClick={() => void remove(r)}
                   >
                     Delete report

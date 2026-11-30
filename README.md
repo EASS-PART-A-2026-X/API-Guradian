@@ -1,120 +1,113 @@
 # API Guardian
 
-API Guardian helps developers inspect Python API projects for potential security weaknesses. Upload a ZIP or import a public GitHub repository, discover entry points, follow code evidence and review suggestions. Supported frameworks: **FastAPI, Flask and Django/DRF**.
+**Understand your API's security, from entry point to source code.**
 
-**Stack:** React + Vite + TypeScript, FastAPI + Pydantic, SQLModel + SQLite, independent Pydantic AI service + Gemini (optional local Ollama).
+API Guardian reviews Python API projects for potential security weaknesses. Import a public GitHub repository or upload a ZIP, explore discovered endpoints, inspect the flagged code and use AI to understand findings and possible next steps. Work privately or review projects with your company.
+
+## What it does
+
+- Discovers entry points in **FastAPI, Flask and Django/DRF** projects.
+- Flags authentication, authorization and unsafe-code patterns with original **file paths, line numbers and input-to-operation traces**.
+- Provides dedicated finding pages, human review status and optional **Gemini AI explanations** with source references.
+- Checks declared dependency versions against **OSV**, compares scan history and exports saved reports.
+- Supports personal projects and private companies with **username invitations, owner/admin/member roles and finding discussions**.
+
+Uploaded projects are parsed without running their code or installing their dependencies. Static findings identify potential weaknesses; they do not prove exploitability or certify an application as secure. See [analysis coverage](docs/security-analysis.md).
+
+## How it works
 
 ```text
-Browser (:5173) -> Frontend /api proxy -> Backend (:8000) -> SQLite
-                                             -> AI service (:8001) -> Gemini
+Browser → React / Vite / TypeScript frontend
+                     ↓ /api
+              FastAPI backend → SQLite
+                     ↓ HTTP
+          Independent Pydantic AI service → Gemini or local Ollama
 ```
 
-Only the backend accesses the database. Uploaded code is analyzed without executing it. Static findings are potential weaknesses; optional local-lab checks demonstrate specific access-control behavior.
+The backend controls access, analyzes source and owns all persistence. The AI service receives limited source excerpts only after the user previews and allows them. Comments, deterministic findings and AI reviews remain separate; suggestions never edit the uploaded project.
 
-## EX1 — Backend foundation
+## Installation and running
 
-Project CRUD API, Pydantic validation, persistent SQLite storage, automated backend tests and a non-root Docker image. EX2 extends this backend with authentication, ownership and analysis routes.
+Clone the repository, then choose **Docker** or **manual development**:
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Health check |
-| POST, GET | `/projects` | Create/list projects |
-| GET, PUT, DELETE | `/projects/{id}` | Read/update/delete a project |
+```sh
+git clone https://github.com/EASS-PART-A-2026-X/API-Guradian.git
+cd API-Guradian
+```
 
-Current project routes require sign-in. Invalid input returns `422`; missing or another user's projects return `404`. [Complete API reference](docs/ex2-guide.md#api).
+### Docker
 
-**Run locally** — Python **3.12–3.14** and [uv](https://docs.astral.sh/uv/getting-started/installation/) required. From the repository root:
+Install Docker with Compose and start Docker Desktop using Linux containers. From the repository root in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-ai.ps1
+```
+
+This prepares the ignored root `.env`. For AI reviews, set `GEMINI_API_KEY` there using a key from [Google AI Studio](https://aistudio.google.com/api-keys). Static analysis works without a Gemini key. If you already have `.env`, keep its existing internal service token and key.
+
+```sh
+docker compose up --build -d
+docker compose logs -f
+```
+
+Open **[API Guardian](http://127.0.0.1:5173)**. Stop with `docker compose down`; the database remains in the named volume. Avoid `down -v` when keeping your data. Docker has a separate database from manual development. Only the frontend is published to the host by this Compose configuration.
+
+[Linux/macOS configuration, persistence and troubleshooting](docs/setup.md#docker). Docker runtime verification is still outstanding; native application tests do not verify container builds.
+
+### Manual development
+
+Requires **Python 3.12–3.14**, **uv**, and **Node.js 22.12+ with npm**. Restart your terminal after installing Node.js. From the repository root in PowerShell, install dependencies once:
 
 ```powershell
 cd backend
 uv sync --locked
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+cd ../ai-service
+uv sync --locked
+cd ../frontend
+$env:Path = "C:\Program Files\nodejs;$env:Path"
+npm.cmd ci
+cd ..
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-ai.ps1
 ```
 
-[API docs](http://127.0.0.1:8000/docs) · [Health](http://127.0.0.1:8000/health). SQLite is created at `backend/data/api_guardian.db`; data and `.env` are excluded from Git. On later starts, skip dependency installation unless dependencies changed.
+Set `GEMINI_API_KEY` in `.env` if you want AI reviews. Then open separate terminals:
 
-**Backend tests** — from `backend/`:
+**Backend — from the repository root:**
 
-```sh
-uv run --locked pytest
-uv run --locked ruff check .
-uv run --locked ruff format --check .
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1 -Service backend
 ```
 
-**Docker alternative** — start Docker with Linux containers, free port 8000 and run from the repository root:
+**AI service — from the repository root:**
 
-```sh
-docker build -t api-guardian-backend:ex2 ./backend
-docker volume create api-guardian-ex2-data
-docker run -d --name api-guardian-backend-ex2 -p 127.0.0.1:8000:8000 -v api-guardian-ex2-data:/app/data api-guardian-backend:ex2
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1 -Service ai
 ```
 
-The current EX2 image includes the evolved EX1 backend. Docker data lives in the named volume, separately from local data. Keep that volume when replacing the container. Stop/start with `docker stop api-guardian-backend-ex2` / `docker start api-guardian-backend-ex2`.
-
-Docker execution was **not verified in the editing environment**. [Docker logs, rebuild and persistence instructions](docs/ex2-guide.md#run-ex2-with-the-backend-in-docker).
-
-## EX2 — Browser application and security analysis
-
-- Private user accounts and browser CRUD with validation, loading/error states and recovery.
-- ZIP/GitHub source import, discovered entry points, security dashboard and highlighted file/line evidence.
-- Input -> helper -> operation traces, reviewable fix suggestions and optional OSV dependency checks.
-- Automated browser flows, responsive layout and persistent header/sidebar navigation.
-- Workspace overview, cross-project findings and entry points, dependency review, scan comparisons, saved downloadable reports and account preferences.
-
-**Run the frontend** — Node.js **22.12+** and npm required. Keep the backend running and open a second PowerShell terminal in the repository root:
+**Frontend — from the repository root:**
 
 ```powershell
 cd frontend
 $env:Path = "C:\Program Files\nodejs;$env:Path"
-npm.cmd ci
 npm.cmd run dev
 ```
 
-Open **[API Guardian](http://127.0.0.1:5173)** for the public landing page. Choose **Get started** to open the [sign-in/workspace](http://127.0.0.1:5173/app). On later starts, skip `npm.cmd ci` unless dependencies changed. Stop either server with **Ctrl+C**. On macOS/Linux, use `npm` and start the backend through `uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000` from `backend/`.
+Open **[the app](http://127.0.0.1:5173)** → **Get started** → **Create account**. Create a project, choose Personal or a company workspace, and import source. The sample ZIP at `frontend/tests/fixtures/security-review.zip` demonstrates static findings. Stop servers with **Ctrl+C**; start only one instance of each. Native [API docs](http://127.0.0.1:8000/docs) run on port 8000.
 
-From sign-in, choose **Create account**, create a project, then open its analysis and upload a ZIP or select GitHub import. Existing project hash links remain supported. Try `frontend/tests/fixtures/security-review.zip` for a static example; never execute that fixture. GitHub imports and OSV lookups need internet access. Rule-based guidance and optional AI reviews never change files automatically.
+[Daily startup, Linux/macOS commands, tests and troubleshooting](docs/setup.md) · [AI providers and data use](docs/ai-review.md).
 
-## AI reviews — Gemini free tier
+## Course checkpoints
 
-An independent **Pydantic AI** service uses **Gemini 3.5 Flash-Lite**, currently eligible for Google's free API tier, to explain findings and suggest remediation steps with file/line evidence. Open a finding → **Open AI review** → preview/allow the excerpts → **Generate AI review**. The preview identifies Google as the recipient; free-tier submissions may be used to improve Google's products. [Pricing and data use](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite).
+| Checkpoint | Scope | Documentation |
+| --- | --- | --- |
+| **EX1** | REST API, validation, SQLite persistence, backend tests and Docker image | [Backend foundation](docs/ex1.md) |
+| **EX2** | Browser integration, project CRUD, validation/recovery and automated user flows | [Frontend and backend](docs/ex2.md) |
+| **EX3** | Independent AI service, three-service architecture and persistent AI reviews | [AI and service integration](docs/ex3.md) |
 
-Run once from the root: `powershell -ExecutionPolicy Bypass -File scripts/setup-ai.ps1`. Create a key in [Google AI Studio](https://aistudio.google.com/api-keys) and set `GEMINI_API_KEY` in the ignored root `.env`. Use a free-tier project and keep paid billing disabled; quotas and billing are controlled by Google. Install AI-service dependencies with `cd ai-service; uv sync --locked`.
+The current code combines these milestones and subsequent product additions. No checkpoint tags are recorded in this checkout; these links describe the implementation, not preserved submission versions. Course acceptance and release evidence are tracked separately from passing tests.
 
-From the root, use separate terminals for `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -Service ai` and `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -Service backend`, plus the frontend command above. The scripts load `.env`; the Google key is loaded only into the AI-service process. The standard backend uvicorn command also loads backend AI settings from the root `.env`, so it works with AI reviews. Keep the separate AI service running on port 8001. Restart both services after changing the selected provider/model.
+## More documentation
 
-**Docker Compose:** after configuring `.env`, run `docker compose up --build -d` for the three application services, then open port 5173. Data survives `docker compose down`; avoid `down -v` when keeping it. Ollama remains an explicit optional provider. Docker execution remains unverified here. [AI setup, provider options, tests and limitations](docs/ai-review.md).
+[Setup](docs/setup.md) · [Company workspaces](docs/company-workspaces.md) · [Security rules](docs/security-analysis.md) · [AI reviews](docs/ai-review.md) · [API reference](docs/api.md) · [Open-source components](docs/open-source.md).
 
-**Existing local demo:** `guardian_demo` / `z5WvbQm-Ln4FnB-8m5KN7WRH`. This account exists only in the original local database; new clones and Docker require registration.
-
-**Frontend verification** — from `frontend/` after dependency installation:
-
-```powershell
-npm.cmd run build
-npx.cmd playwright install chromium
-npm.cmd test
-```
-
-Tests start isolated servers on **5174, 8010, 8012 and 8013**; free these ports and create `backend/.venv` first. For installed Edge, skip the Chromium download and set `$env:PLAYWRIGHT_CHANNEL='msedge'` before testing. Backend/browser checks and the production build passed locally; GitHub/OSV upstream responses are substituted in automated tests.
-
-The Docker workflow runs the backend in its container and the frontend on the host. The independent Pydantic AI service and full three-service Compose setup remain **EX3** work.
-
-## Open source used
-
-Yes: API Guardian uses open-source components. These are dependencies/tools, rather than evidence of upstream contributions.
-
-| Components | Use |
-| --- | --- |
-| [FastAPI](https://github.com/fastapi/fastapi), [Pydantic](https://github.com/pydantic/pydantic), [Uvicorn](https://github.com/Kludex/uvicorn) | HTTP API, validation and server |
-| [SQLModel](https://github.com/fastapi/sqlmodel), [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy), [SQLite](https://www.sqlite.org/) | Models and persistence |
-| [React](https://github.com/react/react), [Vite](https://github.com/vitejs/vite), [TypeScript](https://github.com/microsoft/TypeScript) | Browser interface and build |
-| [HTTPX2](https://github.com/pydantic/httpx2), [AnyIO](https://github.com/agronholm/anyio), [PyYAML](https://github.com/yaml/pyyaml) | HTTP clients, async deadlines and YAML parsing |
-| [pytest](https://github.com/pytest-dev/pytest), [Playwright](https://github.com/microsoft/playwright), [Ruff](https://github.com/astral-sh/ruff), [uv](https://github.com/astral-sh/uv) | Tests, linting and Python environment tooling |
-| [OSV](https://github.com/google/osv.dev) | External open-source vulnerability advisory service |
-
-**Upstream contributions:** no PR links or merge evidence are currently documented in this repository. Using these components does not establish the course's contribution requirement. [Component licenses and contribution status](docs/open-source.md).
-
-## Documentation and AI use
-
-[Detailed setup and troubleshooting](docs/ex2-guide.md) · [Security rules and limitations](docs/security-analysis.md) · [EX2 demo/submission checklist](docs/ex2-guide.md#ex2-demonstration-and-submission).
-
-Codex assisted implementation, tests and documentation. The student is responsible for understanding and verifying submitted work. Fix guidance is illustrative, not an automatically applied or tested project patch.
+API Guardian uses open-source libraries including React, FastAPI, SQLModel and Pydantic AI. Dependency use is documented separately from upstream contribution evidence. Codex assisted implementation, tests and documentation.

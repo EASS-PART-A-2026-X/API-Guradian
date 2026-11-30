@@ -38,7 +38,7 @@ def test_project_lifecycle(client):
     assert created.status_code == 201
     project_id = created.json()["id"]
     path = f"/projects/{project_id}"
-    assert created.json() == {"id": project_id, **PROJECT}
+    assert created.json() == {"id": project_id, **PROJECT, "company_id": None}
     assert client.get(path).json() == created.json()
     assert client.get("/projects").json() == [created.json()]
 
@@ -51,6 +51,7 @@ def test_project_lifecycle(client):
         "name": "Updated API",
         "base_url": PROJECT["base_url"],
         "description": None,
+        "company_id": None,
     }
     assert client.get(path).json() == updated.json()
 
@@ -188,7 +189,11 @@ def test_legacy_database_preserves_records_and_stops_reusing_ids(
         monkeypatch.setenv("DATABASE_URL", url)
         monkeypatch.setattr("sys.argv", ["assign_legacy_projects", "tester"])
         assign_legacy()
-        assert client.get("/projects/7").json() == {"id": 7, **PROJECT}
+        assert client.get("/projects/7").json() == {
+            "id": 7,
+            **PROJECT,
+            "company_id": None,
+        }
         assert client.delete("/projects/7").status_code == 204
 
     with TestClient(create_app(url)) as restarted:

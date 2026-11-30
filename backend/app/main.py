@@ -25,12 +25,17 @@ from app.auth import CurrentUser, DatabaseSession
 from app.auth import router as auth_router
 from app.checks import EndpointCheck
 from app.checks import router as checks_router
+from app.companies import ActiveCompany, locked, membership
+from app.companies import router as company_router
 from app.dependency_scan import DependencyLease
 from app.dependency_scan import router as dependency_router
+from app.discussions import FindingActivity, FindingComment
+from app.discussions import router as discussion_router
 from app.github_import import router as github_router
 from app.inventory import ProjectSpecification
 from app.inventory import router as inventory_router
 from app.local_config import load_local_ai_settings
+from app.project_access import access_project, scope_projects
 from app.projects import ApiProject, ProjectInput, ProjectRead
 from app.source_analysis import ProjectSource, SourceAnalysis
 from app.source_analysis import router as source_router
@@ -62,18 +67,35 @@ def initialize_database(engine: Engine) -> None:
         ).scalar_one_or_none()
         if schema is None:
             SQLModel.metadata.create_all(connection)
+            connection.exec_driver_sql(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_normalized ON users(lower(username))"
+            )
             return
 
         columns = {
             row[1]
             for row in connection.exec_driver_sql("PRAGMA table_info(api_projects)")
         }
+        if "company_id" not in columns:
+            connection.exec_driver_sql(
+                "ALTER TABLE api_projects ADD COLUMN company_id INTEGER REFERENCES company(id)"
+            )
+        report_columns = {
+            r[1] for r in connection.exec_driver_sql("PRAGMA table_info(savedreport)")
+        }
+        if report_columns and "company_id" not in report_columns:
+            connection.exec_driver_sql(
+                "ALTER TABLE savedreport ADD COLUMN company_id INTEGER REFERENCES company(id)"
+            )
         if "AUTOINCREMENT" in schema.upper():
             if "owner_id" not in columns:
                 connection.exec_driver_sql(
                     "ALTER TABLE api_projects ADD COLUMN owner_id INTEGER REFERENCES users(id)"
                 )
             SQLModel.metadata.create_all(connection)
+            connection.exec_driver_sql(
+                "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_normalized ON users(lower(username))"
+            )
             connection.exec_driver_sql(
                 "CREATE INDEX IF NOT EXISTS ix_api_projects_owner_id ON api_projects(owner_id)"
             )
@@ -83,6 +105,9 @@ def initialize_database(engine: Engine) -> None:
             "ALTER TABLE api_projects RENAME TO api_projects_old"
         )
         SQLModel.metadata.create_all(connection)
+        connection.exec_driver_sql(
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_users_username_normalized ON users(lower(username))"
+        )
         owner_column = "owner_id" if "owner_id" in columns else "NULL"
         connection.exec_driver_sql(
             "INSERT INTO api_projects (id, name, base_url, description, owner_id) "
@@ -122,11 +147,22 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app.include_router(verification_router)
     app.include_router(workspace_router)
     app.include_router(ai_router)
+    app.include_router(company_router)
+    app.include_router(discussion_router)
 
     @app.middleware("http")
     async def protect_requests(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/auth", "/projects", "/workspace", "/ai")):
+        if request.url.path.startswith(
+            (
+                "/auth",
+                "/projects",
+                "/workspace",
+                "/ai",
+                "/companies",
+                "/company-invitations",
+            )
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -161,6 +197,9 @@ def create_app(database_url: str | None = None) -> FastAPI:
     def create_project(
         body: ProjectInput, session: DatabaseSession, user: CurrentUser
     ) -> ProjectRead:
+        locked(session)
+        if body.company_id is not None:
+            membership(session, user, body.company_id)
         project = ApiProject.model_validate(
             {
                 **body.model_dump(mode="json"),
@@ -175,11 +214,13 @@ def create_app(database_url: str | None = None) -> FastAPI:
         return result
 
     @app.get("/projects", response_model=list[ProjectRead])
-    def list_projects(session: DatabaseSession, user: CurrentUser) -> list[ApiProject]:
+    def list_projects(
+        session: DatabaseSession, user: CurrentUser, company: ActiveCompany
+    ) -> list[ApiProject]:
         return list(
             session.exec(
                 select(ApiProject)
-                .where(ApiProject.owner_id == user.id)
+                .where(scope_projects(user, company))
                 .order_by(ApiProject.id)
             ).all()
         )
@@ -188,10 +229,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
     def read_project(
         project_id: ProjectId, session: DatabaseSession, user: CurrentUser
     ) -> ApiProject:
-        project = session.get(ApiProject, project_id)
-        if project is None or project.owner_id != user.id:
-            raise project_not_found()
-        return project
+        return access_project(project_id, session, user)
 
     @app.put("/projects/{project_id}")
     def replace_project(
@@ -200,9 +238,17 @@ def create_app(database_url: str | None = None) -> FastAPI:
         session: DatabaseSession,
         user: CurrentUser,
     ) -> ProjectRead:
+        locked(session)
+        project_before = access_project(project_id, session, user, manage=True)
+        if project_before.company_id != body.company_id:
+            if project_before.company_id is not None or body.company_id is None:
+                raise HTTPException(
+                    409, "Company projects cannot be moved to another workspace"
+                )
+            membership(session, user, body.company_id)
         statement = (
             update(ApiProject)
-            .where(ApiProject.id == project_id, ApiProject.owner_id == user.id)
+            .where(ApiProject.id == project_id)
             .values(
                 **{
                     **body.model_dump(mode="json"),
@@ -222,9 +268,14 @@ def create_app(database_url: str | None = None) -> FastAPI:
     def delete_project(
         project_id: ProjectId, session: DatabaseSession, user: CurrentUser
     ) -> Response:
-        project = session.get(ApiProject, project_id)
-        if project is None or project.owner_id != user.id:
-            raise project_not_found()
+        locked(session)
+        access_project(project_id, session, user, manage=True)
+        session.exec(
+            delete(FindingComment).where(FindingComment.project_id == project_id)
+        )
+        session.exec(
+            delete(FindingActivity).where(FindingActivity.project_id == project_id)
+        )
         session.exec(
             delete(EndpointCheck).where(EndpointCheck.project_id == project_id)
         )
@@ -254,7 +305,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         )
         statement = (
             delete(ApiProject)
-            .where(ApiProject.id == project_id, ApiProject.owner_id == user.id)
+            .where(ApiProject.id == project_id)
             .returning(ApiProject.id)
         )
         if session.exec(statement).scalar_one_or_none() is None:

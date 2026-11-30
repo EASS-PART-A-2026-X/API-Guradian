@@ -8,6 +8,11 @@ import type { User } from "./auth";
 import { ProjectWorkspace } from "./source-workspace";
 import { LandingPage } from "./landing";
 import {
+  CompanyProvider,
+  WorkspaceSwitcher,
+  useCompanies,
+} from "./company-workspaces";
+import {
   WorkspaceView,
   defaultPreferences,
   pageLabels,
@@ -132,8 +137,14 @@ function ProjectForm({
   onSaved,
   onReconcile,
 }: ProjectFormProps) {
+  const { companies, active } = useCompanies();
   const [draft, setDraft] = useState<Omit<ApiProject, "id">>(
-    project || { name: "", base_url: "", description: "" },
+    project || {
+      name: "",
+      base_url: "",
+      description: "",
+      company_id: active?.id || null,
+    },
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -154,6 +165,7 @@ function ProjectForm({
             name: draft.name.trim(),
             base_url: draft.base_url?.trim() || null,
             description: draft.description?.trim() || null,
+            company_id: draft.company_id || null,
           }),
         },
       );
@@ -180,6 +192,32 @@ function ProjectForm({
         analyze entry points.
       </p>
       <form onSubmit={submit}>
+        <label>
+          Project workspace
+          <select
+            value={draft.company_id || "personal"}
+            disabled={busy || Boolean(project?.company_id)}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                company_id:
+                  e.target.value === "personal" ? null : Number(e.target.value),
+              })
+            }
+          >
+            <option value="personal">Personal — only you</option>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} — company members
+              </option>
+            ))}
+          </select>
+          <small>
+            {draft.company_id
+              ? "All current company members can access this project's source, findings and reviews. Company projects stay in their company workspace."
+              : "Only you can access this project."}
+          </small>
+        </label>
         <label>
           Project name
           <input
@@ -302,6 +340,7 @@ type ProjectModal =
   { type: "create" } | { type: "edit" | "delete"; project: ApiProject };
 
 function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
+  const { active, select } = useCompanies();
   const [section, setSection] = useState<WorkspacePage>(() => {
     const key = window.location.hash.slice(1).split(/[/?]/)[0];
     return workspacePages.includes(key as WorkspacePage)
@@ -430,6 +469,11 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
     };
   }, []);
   function saved(project: ApiProject) {
+    if ((project.company_id || null) !== (active?.id || null)) {
+      select(project.company_id || null);
+      window.location.hash = "projects";
+      return;
+    }
     setProjects((existing) =>
       [...existing.filter((item) => item.id !== project.id), project].sort(
         (a, b) => a.id - b.id,
@@ -474,6 +518,7 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
             API Guardian<small>YOUR API WORKSPACE</small>
           </span>
         </a>
+        <WorkspaceSwitcher />
         <nav className="workspace-navigation" aria-label="Workspace navigation">
           {(
             [
@@ -524,7 +569,11 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
           <span className="avatar">AG</span>
           <div>
             {preferences.display_name || user.username}
-            <small>Your personal workspace</small>
+            <small>
+              {active
+                ? `${active.name} · ${active.role}`
+                : "Your personal workspace"}
+            </small>
           </div>
         </div>
       </aside>
@@ -594,6 +643,7 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
                   data={workspace}
                   preferences={preferences}
                   username={user.username}
+                  userId={user.id}
                   onReload={loadWorkspace}
                   onPreferences={setPreferences}
                 />
@@ -831,6 +881,14 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
                             </a>
                             <button
                               className="text-button"
+                              disabled={Boolean(
+                                active && active.role === "member",
+                              )}
+                              title={
+                                active?.role === "member"
+                                  ? "Only company owners and admins can edit projects"
+                                  : undefined
+                              }
                               onClick={() =>
                                 setModal({ type: "edit", project })
                               }
@@ -840,6 +898,14 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
                             </button>
                             <button
                               className="delete-button"
+                              disabled={Boolean(
+                                active && active.role === "member",
+                              )}
+                              title={
+                                active?.role === "member"
+                                  ? "Only company owners and admins can delete projects"
+                                  : undefined
+                              }
                               onClick={() =>
                                 setModal({ type: "delete", project })
                               }
@@ -924,10 +990,31 @@ function ProductEntry() {
   }, [workspaceRequested]);
   return workspaceRequested ? (
     <AuthGate>
-      {(user, signOut) => <App key={user.id} user={user} signOut={signOut} />}
+      {(user, signOut) => (
+        <CompanyProvider key={user.id} userId={user.id}>
+          <CompanyApp user={user} signOut={signOut} />
+        </CompanyProvider>
+      )}
     </AuthGate>
   ) : (
     <LandingPage />
+  );
+}
+
+function CompanyApp({
+  user,
+  signOut,
+}: {
+  user: User;
+  signOut: () => Promise<void>;
+}) {
+  const { active } = useCompanies();
+  return (
+    <App
+      key={`${user.id}:${active?.id || "personal"}`}
+      user={user}
+      signOut={signOut}
+    />
   );
 }
 

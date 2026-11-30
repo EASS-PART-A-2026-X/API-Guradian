@@ -41,6 +41,7 @@ class SavedReport(SQLModel, table=True):
     title: str
     created_at: str = Field(default_factory=now)
     content_json: str
+    company_id: int | None = Field(default=None, foreign_key="company.id", index=True)
 
 
 def auth_findings(analysis):

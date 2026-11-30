@@ -9,6 +9,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlmodel import select
 
 from app.auth import CurrentUser, DatabaseSession
+from app.companies import ActiveCompany, locked, membership
+from app.discussions import record_activity
+from app.project_access import scope_projects
 from app.projects import ApiProject, ProjectRead
 from app.source_analysis import SourceAnalysis, SourceProjectId, owned
 from app.workspace_store import (
@@ -44,15 +47,15 @@ class ReportInput(BaseModel):
     project_id: int | None = Field(default=None, ge=1, le=2**63 - 1)
 
 
-def workspace_data(session, user):
+def workspace_data(session, user, company=None):
     rows = session.exec(
         select(ApiProject, SourceAnalysis)
         .outerjoin(SourceAnalysis, ApiProject.id == SourceAnalysis.project_id)
-        .where(ApiProject.owner_id == user.id)
+        .where(scope_projects(user, company))
         .order_by(ApiProject.id)
     ).all()
     reviews = session.exec(
-        select(FindingReview).join(ApiProject).where(ApiProject.owner_id == user.id)
+        select(FindingReview).join(ApiProject).where(scope_projects(user, company))
     ).all()
     review_map = {(r.project_id, r.source_sha256, r.finding_id): r for r in reviews}
     projects = []
@@ -84,8 +87,8 @@ def workspace_data(session, user):
 
 
 @router.get("")
-def read_workspace(session: DatabaseSession, user: CurrentUser):
-    return workspace_data(session, user)
+def read_workspace(session: DatabaseSession, user: CurrentUser, company: ActiveCompany):
+    return workspace_data(session, user, company)
 
 
 @router.get("/preferences", response_model=Preferences)
@@ -127,6 +130,14 @@ def review_finding(
         updated_at=now(),
     )
     session.merge(review)
+    record_activity(
+        session,
+        project_id,
+        finding_id,
+        body.source_sha256,
+        user,
+        f"marked the finding {body.status}",
+    )
     session.commit()
     return {
         "status": review.status,
@@ -136,11 +147,11 @@ def review_finding(
 
 
 @router.get("/history")
-def history(session: DatabaseSession, user: CurrentUser):
+def history(session: DatabaseSession, user: CurrentUser, company: ActiveCompany):
     rows = session.exec(
         select(AnalysisHistory, ApiProject)
         .join(ApiProject)
-        .where(ApiProject.owner_id == user.id)
+        .where(scope_projects(user, company))
         .order_by(AnalysisHistory.id)
     ).all()
     result, previous, seen = [], {}, set()
@@ -179,7 +190,7 @@ def history(session: DatabaseSession, user: CurrentUser):
         )
     # Older installations retained only the latest analysis. Show that baseline
     # honestly; never fabricate previously executed scans.
-    for item in workspace_data(session, user)["projects"]:
+    for item in workspace_data(session, user, company)["projects"]:
         if item["analysis"] and item["project"]["id"] not in seen:
             a, p = item["analysis"], item["project"]
             result.append(
@@ -197,31 +208,50 @@ def history(session: DatabaseSession, user: CurrentUser):
 
 
 @router.get("/reports")
-def reports(session: DatabaseSession, user: CurrentUser):
+def reports(session: DatabaseSession, user: CurrentUser, company: ActiveCompany):
     return [
         {"id": r.id, "title": r.title, "created_at": r.created_at}
         for r in session.exec(
             select(SavedReport)
-            .where(SavedReport.user_id == user.id)
+            .where(
+                SavedReport.company_id == company
+                if company is not None
+                else (
+                    SavedReport.company_id.is_(None) & (SavedReport.user_id == user.id)
+                )
+            )
             .order_by(SavedReport.id.desc())
         ).all()
     ]
 
 
 @router.post("/reports", status_code=201)
-def save_report(body: ReportInput, session: DatabaseSession, user: CurrentUser):
+def save_report(
+    body: ReportInput,
+    session: DatabaseSession,
+    user: CurrentUser,
+    company: ActiveCompany,
+):
+    locked(session)
+    if company is not None:
+        membership(session, user, company)
     if not body.title.strip():
         raise HTTPException(422, "Report title is required")
-    data = workspace_data(session, user)
+    data = workspace_data(session, user, company)
     if body.project_id is not None:
-        owned(body.project_id, session, user)
+        project = owned(body.project_id, session, user)
+        if project.company_id != company:
+            raise HTTPException(409, "Choose a project in the selected workspace")
         data["projects"] = [
             p for p in data["projects"] if p["project"]["id"] == body.project_id
         ]
     if not any(p["analysis"] for p in data["projects"]):
         raise HTTPException(409, "Analyze at least one project before saving a report.")
     saved = SavedReport(
-        user_id=user.id, title=body.title.strip(), content_json=json.dumps(data)
+        user_id=user.id,
+        company_id=company,
+        title=body.title.strip(),
+        content_json=json.dumps(data),
     )
     session.add(saved)
     session.commit()
@@ -234,7 +264,11 @@ def read_report(
     report_id: SourceProjectId, session: DatabaseSession, user: CurrentUser
 ):
     saved = session.get(SavedReport, report_id)
-    if saved is None or saved.user_id != user.id:
+    if saved is None:
+        raise HTTPException(404, "Report not found")
+    if saved.company_id is not None:
+        membership(session, user, saved.company_id)
+    elif saved.user_id != user.id:
         raise HTTPException(404, "Report not found")
     return {
         "id": saved.id,
@@ -248,8 +282,13 @@ def read_report(
 def delete_report(
     report_id: SourceProjectId, session: DatabaseSession, user: CurrentUser
 ):
+    locked(session)
     saved = session.get(SavedReport, report_id)
-    if saved is None or saved.user_id != user.id:
+    if saved is None:
+        raise HTTPException(404, "Report not found")
+    if saved.company_id is not None:
+        membership(session, user, saved.company_id, manage=True)
+    elif saved.user_id != user.id:
         raise HTTPException(404, "Report not found")
     session.delete(saved)
     session.commit()

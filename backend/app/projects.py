@@ -23,6 +23,7 @@ class ProjectInput(BaseModel):
     name: ProjectName
     base_url: HttpUrl | None = None
     description: ProjectDescription | None = None
+    company_id: int | None = Field(default=None, ge=1)
 
     @field_validator("base_url")
     @classmethod
@@ -43,6 +44,7 @@ class ProjectRead(BaseModel):
     name: ProjectName
     base_url: HttpUrl | None
     description: ProjectDescription | None
+    company_id: int | None = None
 
     @field_validator("base_url", mode="before")
     @classmethod
@@ -60,3 +62,4 @@ class ApiProject(SQLModel, table=True):
     description: str | None = None
 
     owner_id: int | None = Field(default=None, foreign_key="users.id", index=True)
+    company_id: int | None = Field(default=None, foreign_key="company.id", index=True)

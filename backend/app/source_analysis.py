@@ -23,7 +23,6 @@ from app.dependency_inventory import (
     inventory,
     is_manifest,
 )
-from app.projects import ApiProject
 from app.workspace_store import record_analysis, seed_previous
 
 router = APIRouter()
@@ -842,9 +841,9 @@ def analyze_zip(data: bytes, filename: str) -> Analysis:
 
 
 def owned(project_id, session, user):
-    project = session.get(ApiProject, project_id)
-    if project is None or project.owner_id != user.id:
-        raise HTTPException(404, "API project not found")
+    from app.project_access import access_project
+
+    return access_project(project_id, session, user)
 
 
 def save_analysis(project_id, session, user, result, files):

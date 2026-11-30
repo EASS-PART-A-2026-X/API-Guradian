@@ -20,7 +20,7 @@ from sqlmodel import SQLModel, select
 
 from app.auth import CurrentUser, DatabaseSession
 from app.inventory import Endpoint, Inventory, ProjectId, ProjectSpecification
-from app.projects import ApiProject
+from app.project_access import access_project
 
 DEFAULT_LABS = "http://127.0.0.1:5000,http://127.0.0.1:8888,http://127.0.0.1:8082"
 TEST_ORIGIN = "https://guardian-check.invalid"
@@ -457,9 +457,7 @@ router = APIRouter(prefix="/projects", tags=["Live local security checks"])
 def list_checks(
     project_id: ProjectId, session: DatabaseSession, user: CurrentUser
 ) -> list[CheckResult]:
-    project = session.get(ApiProject, project_id)
-    if project is None or project.owner_id != user.id:
-        raise HTTPException(404, "API project not found")
+    project = access_project(project_id, session, user)
     specification = session.get(ProjectSpecification, project_id)
     if specification is None:
         return []
@@ -512,9 +510,7 @@ async def run_check(
     user: CurrentUser,
     client: ProbeClient,
 ) -> CheckResult:
-    project = session.get(ApiProject, project_id)
-    if project is None or project.owner_id != user.id:
-        raise HTTPException(404, "API project not found")
+    project = access_project(project_id, session, user)
     specification = session.get(ProjectSpecification, project_id)
     if specification is None:
         raise HTTPException(409, "Import a specification before running checks")
@@ -549,11 +545,10 @@ async def run_check(
     ).hexdigest()
     session.connection().exec_driver_sql("BEGIN IMMEDIATE")
     session.expire_all()
-    current_project = session.get(ApiProject, project_id)
+    current_project = access_project(project_id, session, user)
     current_specification = session.get(ProjectSpecification, project_id)
     if (
         current_project is None
-        or current_project.owner_id != user.id
         or current_specification is None
         or current_project.base_url != base_url
         or Inventory.model_validate_json(
@@ -605,6 +600,7 @@ async def run_check(
     result = await execute_checks(client, endpoint, url, result)
     session.connection().exec_driver_sql("BEGIN IMMEDIATE")
     session.expire_all()
+    access_project(project_id, session, user)
     record = session.get(EndpointCheck, result.id)
     if record is None:
         raise HTTPException(

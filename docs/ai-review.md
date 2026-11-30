@@ -1,10 +1,10 @@
 # AI finding reviews — Gemini and optional Ollama
 
-[Quick start](../README.md#ai-reviews--gemini-free-tier)
+[Project overview](../README.md) · [Setup](setup.md) · [EX3 checkpoint](ex3.md)
 
 ## Architecture
 
-The frontend calls only the authenticated backend. The backend validates project ownership, builds bounded source context, calls the independent FastAPI/Pydantic AI service over HTTP, validates the candidate again and saves it in SQLite. The AI service never accesses the database. Ollama is model-serving infrastructure, not a substitute for the independent application service. This follows the [course's three-service requirements](https://eass-part-a-2026-x.github.io/lecture-notes/#three-service-product-requirements).
+The frontend calls only the authenticated backend. The backend validates personal ownership or current company membership, builds bounded source context, calls the independent FastAPI/Pydantic AI service over HTTP, validates the candidate again and saves it in SQLite. The AI service never accesses the database. Ollama is model-serving infrastructure, not a substitute for the independent application service. Checkpoint scope and verification status are described in [EX3](ex3.md).
 
 The default is `AI_PROVIDER=gemini` with `GEMINI_MODEL=gemini-3.5-flash-lite`, using Pydantic AI's Google provider and the Google GenAI SDK. This model currently has [free API input/output pricing](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite), subject to Google's project eligibility and quotas. Use a free-tier Google AI Studio project with paid billing disabled. The application cannot change or guarantee your Google account's billing tier. It does not upgrade projects, automatically switch models, or fall back to another provider. Quota errors preserve existing results.
 
@@ -42,7 +42,7 @@ Configure `.env`, free port 5173 and run `docker compose up --build -d`. By defa
 
 ## Contract and behavior
 
-- Owner-only `GET /ai/status` checks service/provider readiness without running inference. Gemini checks the configured key/model through a model-metadata request; readiness does not guarantee remaining free-tier inference quota.
+- Authenticated `GET /ai/status` checks service/provider readiness without running inference. Gemini checks the configured key/model through a model-metadata request; readiness does not guarantee remaining free-tier inference quota. Project context and saved reviews separately require personal ownership or current company membership.
 - `GET /projects/{id}/ai-context?finding_id=...&source_sha256=...` returns the precise limited context and any matching saved review. Common secret literals, private-key blocks and recognizable tokens are masked while original line numbers remain intact. This is best-effort redaction: inspect the preview for sensitive content it may miss.
 - `POST /projects/{id}/ai-review` requires the current source hash, provider/model-bound preview-context hash and `allow_source_review: true`. Cached matching reviews are reused unless regeneration is explicitly requested. Up to 12 new requests/hour/account and one active request/account are permitted; the AI service admits one inference at a time. Provider `429` responses surface quota guidance without automatic retries or fallback. Backend response validation rejects a different provider/model.
 - The versioned request/response schemas are independently checked in both services and compared by a contract test. Responses include model identity, token usage, summary, conditional assessment, cited walkthrough, risk, suggestions, validation steps and limitations.

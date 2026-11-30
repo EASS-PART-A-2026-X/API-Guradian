@@ -14,6 +14,12 @@ export interface ApiProject {
   name: string;
   base_url: string | null;
   description: string | null;
+  company_id?: number | null;
+}
+
+let activeCompanyId: number | null = null;
+export function setRequestCompany(id: number | null) {
+  activeCompanyId = id;
 }
 
 interface ValidationError {
@@ -38,6 +44,9 @@ export async function request(
     response = await fetch(`/api${path}`, {
       ...fetchOptions,
       headers: {
+        ...(activeCompanyId !== null && !path.startsWith("/auth")
+          ? { "X-Company-ID": String(activeCompanyId) }
+          : {}),
         "Content-Type":
           options.body instanceof Blob ? "application/zip" : "application/json",
         "X-API-Guardian": "1",
@@ -93,6 +102,17 @@ export async function request(
       );
     }
     if (response.status === 404) {
+      if (
+        path.startsWith("/companies") ||
+        path.startsWith("/company-invitations")
+      ) {
+        const body = await response.json();
+        throw new ApiError(
+          body.detail || "Company resource not found.",
+          false,
+          404,
+        );
+      }
       if (path.includes("/source-file?")) {
         const body: { detail?: string } = await response.json();
         throw new ApiError(
