@@ -1,4 +1,4 @@
-# EX3 — AI and service integration
+# EX3 — AI and service integration(Still on work)
 
 [Project README](../README.md) · [EX1](ex1.md) · [EX2](ex2.md)
 
