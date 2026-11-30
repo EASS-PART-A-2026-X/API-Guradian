@@ -6,7 +6,7 @@ Run commands from the repository root unless a different directory is stated. Yo
 
 ## Docker
 
-Install Docker Engine/Desktop with Compose v2 and use Linux containers. No host Node.js, Python or uv installation is needed for normal Docker operation.
+Install Docker Engine/Desktop with Compose v2 or later and use Linux containers. No host Node.js, Python or uv installation is needed for normal Docker operation. On Windows, follow the [official Docker Desktop installation guide](https://docs.docker.com/desktop/setup/install/windows-install/) and restart your terminal's host application after installation so Docker and its credential helper are on PATH.
 
 ### Configure once
 
@@ -23,7 +23,7 @@ test -f .env || cp .env.example .env
 openssl rand -hex 32
 ```
 
-Paste the generated value into `AI_SERVICE_TOKEN` in `.env`. This is the shared internal backend/AI-service secret, not a Gemini API key. It must contain at least 32 characters. Keep an existing configured token rather than replacing it unnecessarily. If you previously copied the template with a blank token, fill it before starting Compose.
+Paste the generated value into `AI_SERVICE_TOKEN` in `.env`. This is the shared internal backend/AI-service secret, not a Gemini API key. It must contain at least 32 characters. Keep an existing configured token rather than replacing it unnecessarily. The Windows helper generates a token when it is missing, blank or too short, while preserving a valid existing token and the provider key.
 
 For optional Gemini reviews, add `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/api-keys). The default provider/model are recorded in `.env.example`. Without a key, static scans and company features work; generating AI reviews remains unavailable. [Provider configuration, consent, quotas and data use](ai-review.md).
 
@@ -44,9 +44,27 @@ docker compose up -d
 
 `down` stops the stack while retaining the `guardian-data` database volume. `down -v` removes the volumes and their data. After pulling code updates, run `docker compose up --build -d` to rebuild changed images. Follow one service with `docker compose logs -f backend` or `docker compose logs -f ai-service`.
 
-The local `backend/data/api_guardian.db` is not mounted into Compose. Create accounts in the Docker deployment; locally seeded demo users/companies do not automatically appear there. Do not run the manual frontend at the same time on port 5173.
+The local `backend/data/api_guardian.db` is not mounted into Compose. Create accounts in the Docker deployment; locally seeded demo users/companies do not automatically appear there. If manual Vite already uses port 5173, set `FRONTEND_PORT=55173` in `.env`, or `$env:FRONTEND_PORT='55173'` in PowerShell before starting Compose, and open port 55173 instead. Keep the same port selection for later Compose commands.
 
-Docker build, startup and volume persistence still require runtime verification. The native Python and browser tests do not establish those outcomes. Optional Ollama/GPU Compose profiles are described in [AI reviews](ai-review.md#docker-compose).
+The default three-service Gemini stack was verified on 30 November 2026: all images built, backend/AI health checks passed, the production Nginx frontend worked in a headless browser, and accounts, roles, source, comments, reports and a real Gemini review survived `down` followed by container recreation with the same volume. Backend and AI containers ran as UID 10001; the Google key was absent from the backend. [Recorded Docker results](docker-verification.json). Optional Ollama/GPU Compose profiles were not tested in this run; they are described in [AI reviews](ai-review.md#docker-compose).
+
+### Repeat the Docker smoke check
+
+Use a separate Compose project and port so verification does not affect a working deployment. The optional smoke harness needs the installed native backend Python environment; normal Docker application use does not.
+
+PowerShell, from the repository root:
+
+```powershell
+$env:FRONTEND_PORT='55173'
+docker compose --project-name guardian-docker-check up --build -d --wait
+.\backend\.venv\Scripts\python.exe scripts/docker-smoke.py create --ai
+docker compose --project-name guardian-docker-check down
+docker compose --project-name guardian-docker-check up -d --wait
+.\backend\.venv\Scripts\python.exe scripts/docker-smoke.py verify
+docker compose --project-name guardian-docker-check down
+```
+
+`create` registers three disposable accounts, invites members, sets roles, uploads only synthetic fixture code, saves a discussion/report and, with `--ai`, generates one real provider review. `verify` checks those records and permissions after restart. Omit `--ai` to test static functionality without provider credentials. State and generated test credentials are saved only in ignored `.ex2-cache/docker-smoke-state.json`; a second `create` refuses to overwrite an existing state file. Use `verify` for an existing run, or a new `--state` file for a new run. The isolated `guardian-docker-check_guardian-data` volume is retained when stopping the test stack.
 
 ## Manual development
 
@@ -162,6 +180,18 @@ Use `npm`/`npx` on Linux/macOS. On Windows with Edge installed, instead of downl
 
 The suite substitutes external GitHub/OSV/Gemini responses where documented; browser success is not a live cloud-provider evaluation. [Recorded AI evaluations](ai-review.md#verification) describe the separate synthetic Gemini/Ollama runs. Tests do not require starting your development servers.
 
+### Recorded company and regression review — 30 November 2026
+
+The local full-suite run passed **206 backend tests**, **10 AI-service tests** and **32 browser tests**, plus strict TypeScript checking, the Vite production build and Python Ruff checks. The browser suite uses the real frontend/backend with temporary SQLite databases and isolated test ports. It does not modify the developer's demo company or accounts.
+
+[Backend company tests](../backend/tests/test_companies.py) cover case-normalized username uniqueness (including simultaneous registration), expired/revoked/declined invitations, duplicate acceptance, competing ownership transfers, role escalation attempts, forged input fields, personal/company and cross-company report isolation, stale write links after removal, comment authorship/moderation and removal during an in-flight AI review. Existing tests also cover database migrations and source-version preservation.
+
+[Adversarial browser tests](../frontend/tests/company-adversarial.spec.ts) exercise lost company-creation confirmation, unknown usernames, revoked invitations left open in another browser, live admin demotion, delayed workspace responses, account switching, escaped comment text, edits and moderation. [Team integration tests](../frontend/tests/companies.spec.ts) exercise the normal invite/accept/shared-project workflow and mobile company management.
+
+This review found and fixed two defects: out-of-range company IDs could produce a SQLite overflow instead of `422`; and an uncertain company-creation response allowed accidental resubmission. Company mutations now block resubmission after an uncertain outcome until **Refresh company access** reconciles the saved state.
+
+Docker was initially unavailable during the native review. A subsequent run on the same date installed Docker Desktop and verified the default Compose builds, startup, production frontend, a real Gemini review and persisted data across container recreation, as recorded above. Optional Ollama/GPU profiles, public production deployment, load behavior and general scanner/model accuracy remain outside that check. These are dated local results, not an official course grade or a CI run.
+
 ## Troubleshooting
 
 | Symptom | Action |
@@ -169,6 +199,7 @@ The suite substitutes external GitHub/OSV/Gemini responses where documented; bro
 | `node` or `npm` is not recognized | Install Node.js, restart the terminal's host application and check `node --version`. On Windows, use the PATH line above and `npm.cmd`. |
 | `uv` is not recognized | Install uv and restart the terminal. After dependencies are installed, the direct `.venv` Python command above can start the backend. |
 | Port 8000/8001/5173 is occupied | Stop the existing instance in its terminal before starting another. One process per service is enough. |
+| Docker is installed but `docker` or `docker-credential-desktop` is not found | Restart the terminal's host app. For a per-user Docker Desktop installation, the current PowerShell can use `$env:Path = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;$env:Path"`. |
 | AI is not ready | Start the independent AI service, check its logs and `.env` key/token, then choose **Check AI connection**. `/health` only checks the process; it does not guarantee provider readiness or quota. |
 | Gemini quota error | Check the provider quota and retry later. The app does not enable billing or automatically change providers. |
 | Projects/users differ between Docker and manual runs | The workflows use separate databases. Register or import data in the deployment you are using. |

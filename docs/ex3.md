@@ -39,6 +39,6 @@ Backend and AI-service tests verify the service contract, permissions and invali
 
 ## Checkpoint record and remaining evidence
 
-The independent service and native AI workflow are implemented. Docker image build, complete Compose startup and volume persistence still require runtime verification. No EX3 submission tag is recorded in this checkout, and course acceptance/submission evidence is not asserted here.
+The independent service and native AI workflow are implemented. On 30 November 2026 the default Gemini Compose stack passed image builds, backend/AI health checks, a production browser smoke check, a real AI review and persistence across container recreation. See [Docker verification](docker-verification.json) and the [repeatable smoke workflow](setup.md#repeat-the-docker-smoke-check). Optional Ollama/GPU profiles remain unverified in Docker. No EX3 submission tag is recorded in this checkout, and course acceptance/submission evidence is not asserted here.
 
 The current code also includes company collaboration, which is a product extension rather than proof of any particular course requirement. [Open-source dependency use and upstream contribution evidence](open-source.md) are tracked separately.

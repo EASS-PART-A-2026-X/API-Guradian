@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { request, setRequestCompany } from "./api";
+import { ApiError, request, setRequestCompany } from "./api";
 
 interface Company {
   id: number;
@@ -156,16 +156,24 @@ export function WorkspaceSwitcher() {
   );
 }
 
-export function CompanySettings({ userId }: { userId: number }) {
+export function CompanySettings({
+  userId,
+  managementOnly = false,
+}: {
+  userId: number;
+  managementOnly?: boolean;
+}) {
   const { companies, active, invitations, reload, select } = useCompanies();
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [detail, setDetail] = useState<CompanyDetail | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [working, setBusy] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const busy = working || uncertain;
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [tab, setTab] = useState("general");
+  const [tab, setTab] = useState(managementOnly ? "members" : "general");
   async function refreshDetail() {
     setDetail(
       active ? await request<CompanyDetail>(`/companies/${active.id}`) : null,
@@ -176,16 +184,30 @@ export function CompanySettings({ userId }: { userId: number }) {
     setError("");
     void refreshDetail().catch((e) => setError(message(e)));
   }, [active?.id]);
-  async function act(action: () => Promise<unknown>, text: string) {
+  async function act(
+    action: () => Promise<unknown>,
+    text: string,
+    reconcile = false,
+  ) {
+    if (working || (uncertain && !reconcile)) return;
     setBusy(true);
     setError("");
     setSuccess("");
     try {
       await action();
       await reload();
-      await refreshDetail().catch(() => setDetail(null));
+      await refreshDetail().catch((e) => {
+        if (e instanceof ApiError && e.status === 404) setDetail(null);
+        else throw e;
+      });
+      if (reconcile) {
+        setUncertain(false);
+        setCreating(false);
+        setName("");
+      }
       setSuccess(text);
     } catch (e) {
+      if (e instanceof ApiError && e.uncertain) setUncertain(true);
       setError(message(e));
     } finally {
       setBusy(false);
@@ -195,128 +217,159 @@ export function CompanySettings({ userId }: { userId: number }) {
   return (
     <section
       className="ws-panel company-settings"
-      aria-label="Company association"
+      aria-label={
+        managementOnly ? "Company workspace management" : "Company association"
+      }
     >
-      <div className="ws-panel-heading">
-        <div>
-          <p className="eyebrow">PRIVATE TEAM WORKSPACES</p>
-          <h2>Company association</h2>
-        </div>
-        <button className="secondary" onClick={() => setCreating(!creating)}>
-          Create company
-        </button>
+      {managementOnly && uncertain && (
         <button
           className="secondary"
-          disabled={busy}
-          onClick={() => void act(async () => {}, "Company access refreshed.")}
+          disabled={working}
+          onClick={() =>
+            void act(async () => {}, "Company access refreshed.", true)
+          }
         >
           Refresh company access
         </button>
-      </div>
-      <p className="muted">
-        Your personal projects stay private. Companies appear here only after
-        you create one or accept a direct username invitation.
-      </p>
-      {creating && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void act(async () => {
-              const created = await request<Company>("/companies", {
-                method: "POST",
-                body: JSON.stringify({ name }),
-              });
-              await reload();
-              select(created.id);
-              setCreating(false);
-              setName("");
-            }, "Company created.");
-          }}
-        >
-          <label>
-            Company name
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-              maxLength={100}
-            />
-          </label>
-          <button className="primary" disabled={busy}>
-            Create private company
-          </button>
-        </form>
       )}
-      <section aria-label="Your company invitations">
-        <h3>Invitations for you</h3>
-        {!invitations.length && (
-          <p className="muted">No pending invitations.</p>
-        )}
-        {invitations.map((i) => (
-          <div className="company-member" key={i.company_id}>
+      {!managementOnly && (
+        <>
+          <div className="ws-panel-heading">
             <div>
-              <strong>{i.company_name}</strong>
-              <small>
-                Invited by @{i.invited_by} · expires{" "}
-                {new Date(i.expires_at * 1000).toLocaleDateString()}
-              </small>
+              <p className="eyebrow">PRIVATE TEAM WORKSPACES</p>
+              <h2>Company association</h2>
             </div>
-            <div className="company-actions">
-              <button
-                className="primary"
-                disabled={busy}
-                onClick={() =>
-                  void act(
-                    () =>
-                      request(`/company-invitations/${i.company_id}/accept`, {
-                        method: "POST",
-                      }),
-                    "Invitation accepted. Select the company in the workspace switcher.",
-                  )
-                }
-              >
-                Accept
+            <button
+              className="secondary"
+              disabled={busy}
+              onClick={() => setCreating(!creating)}
+            >
+              Create company
+            </button>
+            <button
+              className="secondary"
+              disabled={working}
+              onClick={() =>
+                void act(async () => {}, "Company access refreshed.", true)
+              }
+            >
+              Refresh company access
+            </button>
+          </div>
+          <p className="muted">
+            Your personal projects stay private. Companies appear here only
+            after you create one or accept a direct username invitation.
+          </p>
+          {creating && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void act(async () => {
+                  const created = await request<Company>("/companies", {
+                    method: "POST",
+                    body: JSON.stringify({ name }),
+                  });
+                  select(created.id);
+                  setCreating(false);
+                  setName("");
+                }, "Company created.");
+              }}
+            >
+              <label>
+                Company name
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  maxLength={100}
+                />
+              </label>
+              <button className="primary" disabled={busy}>
+                Create private company
               </button>
+            </form>
+          )}
+          <section aria-label="Your company invitations">
+            <h3>Invitations for you</h3>
+            {!invitations.length && (
+              <p className="muted">No pending invitations.</p>
+            )}
+            {invitations.map((i) => (
+              <div className="company-member" key={i.company_id}>
+                <div>
+                  <strong>{i.company_name}</strong>
+                  <small>
+                    Invited by @{i.invited_by} · expires{" "}
+                    {new Date(i.expires_at * 1000).toLocaleDateString()}
+                  </small>
+                </div>
+                <div className="company-actions">
+                  <button
+                    className="primary"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        () =>
+                          request(
+                            `/company-invitations/${i.company_id}/accept`,
+                            {
+                              method: "POST",
+                            },
+                          ),
+                        "Invitation accepted. Select the company in the workspace switcher.",
+                      )
+                    }
+                  >
+                    Accept
+                  </button>
+                  <button
+                    className="secondary"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        () =>
+                          request(
+                            `/company-invitations/${i.company_id}/decline`,
+                            {
+                              method: "POST",
+                            },
+                          ),
+                        "Invitation declined.",
+                      )
+                    }
+                  >
+                    Decline
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
+          <h3>Your memberships</h3>
+          {!companies.length && (
+            <p className="muted">You have no company memberships yet.</p>
+          )}
+          {companies.map((c) => (
+            <div className="company-member" key={c.id}>
+              <div>
+                <strong>{c.name}</strong>
+                <small>{c.role}</small>
+              </div>
               <button
                 className="secondary"
-                disabled={busy}
-                onClick={() =>
-                  void act(
-                    () =>
-                      request(`/company-invitations/${i.company_id}/decline`, {
-                        method: "POST",
-                      }),
-                    "Invitation declined.",
-                  )
-                }
+                onClick={() => {
+                  select(c.id);
+                  setTab("general");
+                }}
               >
-                Decline
+                Manage workspace
               </button>
             </div>
-          </div>
-        ))}
-      </section>
-      <h3>Your memberships</h3>
-      {!companies.length && (
-        <p className="muted">You have no company memberships yet.</p>
+          ))}
+        </>
       )}
-      {companies.map((c) => (
-        <div className="company-member" key={c.id}>
-          <div>
-            <strong>{c.name}</strong>
-            <small>{c.role}</small>
-          </div>
-          <button
-            className="secondary"
-            onClick={() => {
-              select(c.id);
-              setTab("general");
-            }}
-          >
-            Manage workspace
-          </button>
-        </div>
-      ))}
+      {managementOnly && !detail && !error && (
+        <p role="status">Loading company members…</p>
+      )}
       {active && detail && (
         <section aria-label="Company management">
           <h3>{detail.name}</h3>

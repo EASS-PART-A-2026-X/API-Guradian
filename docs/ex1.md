@@ -30,7 +30,7 @@ Only the backend accesses the database. Native storage is `backend/data/api_guar
 
 Follow [manual setup](setup.md#manual-development) or [Docker setup](setup.md#docker). Open the native [API docs](http://127.0.0.1:8000/docs), create an account and demonstrate creating, reading, updating and deleting a project through an authenticated client. Show invalid input, an inaccessible project and persistence after restarting the backend. Mutating API calls require `X-API-Guardian: 1` as well as the session cookie.
 
-Run the backend's pytest and Ruff checks as described in [verification](setup.md#tests). Test results are distinct from Docker runtime verification, which remains outstanding.
+Run the backend's pytest and Ruff checks as described in [verification](setup.md#tests). The current backend Docker image was also built and exercised in the default Compose stack; see [Docker results](docker-verification.json).
 
 ## Checkpoint record
 

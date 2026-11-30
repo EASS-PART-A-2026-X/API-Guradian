@@ -156,7 +156,34 @@ export function WorkspaceView({
   onReload: () => Promise<void>;
   onPreferences: (p: Preferences) => void;
 }) {
+  const { active } = useCompanies();
   const findingParams = new URLSearchParams(window.location.hash.split("?")[1]);
+  if (
+    page === "overview" &&
+    active &&
+    findingParams.get("manage") === "company"
+  ) {
+    return (
+      <section className="workspace-view" aria-label="Manage company">
+        <a className="ws-back-link" href="#overview">
+          ← Back to overview
+        </a>
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">COMPANY WORKSPACE</p>
+            <h1>
+              {active.name}
+              <span>.</span>
+            </h1>
+            <p className="subtitle">
+              Members, roles and invitations for your company.
+            </p>
+          </div>
+        </div>
+        <CompanySettings userId={userId} managementOnly />
+      </section>
+    );
+  }
   if (page === "findings" && findingParams.has("finding")) {
     const project = data.projects.find(
       (p) => String(p.project.id) === findingParams.get("project"),
@@ -226,9 +253,18 @@ export function WorkspaceView({
           </h1>
           <p className="subtitle">{description[page]}</p>
         </div>
-        <button className="secondary" onClick={() => void onReload()}>
-          Refresh workspace
-        </button>
+        <div className="company-actions">
+          {page === "overview" && active && (
+            <a className="primary" href="#overview?manage=company">
+              {active.role === "member"
+                ? "View company members"
+                : "Manage company"}
+            </a>
+          )}
+          <button className="secondary" onClick={() => void onReload()}>
+            Refresh workspace
+          </button>
+        </div>
       </div>
       {page === "overview" && <Overview data={data} />}
       {page === "findings" && (

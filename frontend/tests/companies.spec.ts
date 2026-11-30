@@ -58,6 +58,26 @@ test("private company invitations, shared finding discussions and removal work a
       .getByLabel("Active workspace")
       .selectOption(String(companyId));
     await expect(memberPage).toHaveURL(/#overview$/);
+    await memberPage
+      .getByRole("link", { name: "View company members" })
+      .click();
+    await expect(
+      memberPage.getByRole("region", { name: "Company management" }),
+    ).toContainText(`@${memberName}`);
+    await expect(
+      memberPage.getByRole("button", { name: "Invitations", exact: true }),
+    ).toHaveCount(0);
+    await memberPage.getByRole("link", { name: "Back to overview" }).click();
+    await page.goto("/app#overview");
+    await page
+      .getByRole("link", { name: "Manage company", exact: true })
+      .click();
+    await expect(
+      page.getByRole("region", { name: "Company management" }),
+    ).toContainText(`@${memberName}`);
+    await expect(
+      page.getByRole("region", { name: "Profile & account" }),
+    ).toHaveCount(0);
     await page.goto("/app#projects");
     await page.getByRole("button", { name: "New project" }).click();
     await page
@@ -179,13 +199,21 @@ test("company controls remain usable on mobile", async ({ page }) => {
   await expect(
     page.getByRole("region", { name: "Company management" }),
   ).toContainText("Mobile security team");
+  await page.goto("/app#overview");
+  await page.getByRole("link", { name: "Manage company", exact: true }).click();
+  await expect(
+    page.getByRole("region", { name: "Company management" }),
+  ).toContainText("owner");
+  await expect(
+    page.getByRole("link", { name: "Back to overview" }),
+  ).toBeInViewport();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
   await page.screenshot({
-    path: test.info().outputPath("company-settings-mobile.png"),
+    path: test.info().outputPath("company-management-mobile.png"),
     fullPage: true,
   });
 });

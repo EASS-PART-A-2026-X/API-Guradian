@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-30",
+  "environment": {
+    "host": "Windows with WSL 2",
+    "container_platform": "linux/amd64",
+    "docker_desktop": "4.100.1",
+    "docker_engine": "29.9.3",
+    "docker_compose": "5.7.1"
+  },
+  "configuration": {
+    "compose_project": "guardian-docker-check",
+    "frontend_port": 55173,
+    "provider": "gemini",
+    "model": "gemini-3.5-flash-lite",
+    "test_data": "New disposable accounts and synthetic security-review.zip fixture only"
+  },
+  "results": {
+    "frontend_backend_ai_images_built": true,
+    "frontend_typescript_and_vite_build_passed": true,
+    "setup_helper_regressions_passed": 4,
+    "backend_and_ai_health_checks_passed": true,
+    "frontend_static_assets_and_spa_routes_passed": true,
+    "production_browser_login_members_findings_comments_passed": true,
+    "username_invitations_acceptance_and_roles_passed": true,
+    "personal_project_isolation_and_member_delete_denial_passed": true,
+    "admin_cannot_promote_members_passed": true,
+    "synthetic_source_analysis_comments_and_reports_passed": true,
+    "live_gemini_review_passed": true,
+    "accounts_roles_source_comments_reports_ai_survived_container_recreation": true,
+    "backend_and_ai_runtime_uid": 10001,
+    "google_key_absent_from_backend": true,
+    "test_containers_stopped_after_verification": true,
+    "native_development_database_unchanged": true
+  },
+  "repeatable_harness": "scripts/docker-smoke.py",
+  "limitations": [
+    "Optional local Ollama and GPU profiles were not exercised.",
+    "This was a production-frontend smoke check, not a rerun of every browser test against Docker.",
+    "No public deployment, load test, general scanner accuracy or model accuracy certification is implied."
+  ]
+}

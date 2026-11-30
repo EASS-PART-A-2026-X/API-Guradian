@@ -23,7 +23,7 @@ class ProjectInput(BaseModel):
     name: ProjectName
     base_url: HttpUrl | None = None
     description: ProjectDescription | None = None
-    company_id: int | None = Field(default=None, ge=1)
+    company_id: int | None = Field(default=None, ge=1, le=2**63 - 1)
 
     @field_validator("base_url")
     @classmethod

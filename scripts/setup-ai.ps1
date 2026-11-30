@@ -11,6 +11,18 @@ if (!(Test-Path -LiteralPath $guardianEnv)) {
     @("AI_SERVICE_TOKEN=$guardianToken", 'AI_SERVICE_URL=http://127.0.0.1:8001', 'OLLAMA_BASE_URL=http://127.0.0.1:11434/v1', 'AI_MODEL=api-guardian-review') | Set-Content -LiteralPath $guardianEnv -Encoding ascii
 }
 $guardianLines = @(Get-Content -LiteralPath $guardianEnv)
+$guardianTokenLine = @($guardianLines | Where-Object { $_ -match '^\s*AI_SERVICE_TOKEN\s*=' } | Select-Object -Last 1)
+$guardianExistingToken = ''
+if ($guardianTokenLine.Count) { $guardianExistingToken = ($guardianTokenLine[0] -split '=', 2)[1].Trim().Trim('"').Trim("'") }
+if ($guardianExistingToken.Length -lt 32) {
+    $guardianBytes = New-Object byte[] 32
+    $guardianRandom = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $guardianRandom.GetBytes($guardianBytes)
+    $guardianRandom.Dispose()
+    $guardianToken = -join ($guardianBytes | ForEach-Object { $_.ToString('x2') })
+    if ($guardianTokenLine.Count) { $guardianLines = @($guardianLines | ForEach-Object { if ($_ -match '^\s*AI_SERVICE_TOKEN\s*=') { "AI_SERVICE_TOKEN=$guardianToken" } else { $_ } }) }
+    else { $guardianLines += "AI_SERVICE_TOKEN=$guardianToken" }
+}
 if ($guardianLines -match '^AI_PROVIDER=') { $guardianLines = @($guardianLines | ForEach-Object { if ($_ -match '^AI_PROVIDER=') { "AI_PROVIDER=$Provider" } else { $_ } }) }
 else { $guardianLines += "AI_PROVIDER=$Provider" }
 if (!($guardianLines -match '^GEMINI_MODEL=')) { $guardianLines += 'GEMINI_MODEL=gemini-3.5-flash-lite' }

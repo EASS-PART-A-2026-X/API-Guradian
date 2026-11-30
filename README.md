@@ -52,7 +52,7 @@ docker compose logs -f
 
 Open **[API Guardian](http://127.0.0.1:5173)**. Stop with `docker compose down`; the database remains in the named volume. Avoid `down -v` when keeping your data. Docker has a separate database from manual development. Only the frontend is published to the host by this Compose configuration.
 
-[Linux/macOS configuration, persistence and troubleshooting](docs/setup.md#docker). Docker runtime verification is still outstanding; native application tests do not verify container builds.
+[Linux/macOS configuration, persistence and troubleshooting](docs/setup.md#docker). The default Gemini Compose stack was verified on 30 November 2026, including image builds, production browser use and persistence after container recreation.
 
 ### Manual development
 

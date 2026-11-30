@@ -5,7 +5,7 @@ API Guardian supports private personal projects and shared company projects. The
 ## Start a team
 
 1. Open **Settings → Company association → Create company**. The creator becomes its owner.
-2. Select the company in the sidebar workspace switcher. In Settings, open **Invitations**, enter an existing user's exact username and send the invitation.
+2. Select the company in the sidebar workspace switcher. On **Overview**, choose **Manage company** to open company management directly on the Members tab. Open **Invitations**, enter an existing user's exact username and send the invitation. Regular members see **View company members** instead, without administration controls. Company management remains accessible from Settings too.
 3. The recipient opens Settings and accepts or declines the invitation in their account. Use **Refresh company access** to fetch newly issued invitations without signing out. An invitation does not grant access until accepted.
 4. Create a project and choose its workspace. All current company members can access company source, analyses and discussions. A personal project can be moved explicitly into one of its owner's companies by editing its workspace. Company projects cannot be moved back to personal ownership or another company.
 

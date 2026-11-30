@@ -3,15 +3,16 @@ import json
 import sqlite3
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.auth import User, password_hash
-from app.companies import CompanyInvitation
+from app.companies import Company, CompanyInvitation, Membership
 from app.main import create_app
 
 HEADERS = {"X-API-Guardian": "1"}
@@ -386,3 +387,416 @@ def test_existing_accounts_projects_and_reports_survive_company_migration(tmp_pa
         assert restarted.get("/companies").json() == [created]
         assert restarted.get("/projects/5").json()["name"] == "Existing project"
         assert restarted.get("/workspace/reports/9").json()["data"] == snapshot
+
+
+def test_company_identifier_boundaries_and_mass_assignment_are_rejected(team):
+    _, c = team
+    cid = company(c)
+    for value in (-1, 0, 2**63, 10**100, "invalid"):
+        response = c["owner"].post(
+            "/projects", json={"name": "Invalid scope", "company_id": value}
+        )
+        assert response.status_code == 422, (value, response.text)
+        assert (
+            c["owner"]
+            .get("/workspace", headers={"X-Company-ID": str(value)})
+            .status_code
+            == 422
+        )
+    assert (
+        c["owner"]
+        .post(
+            "/companies",
+            json={"name": "Forged owner", "owner_id": c["outsider"].user_id},
+        )
+        .status_code
+        == 422
+    )
+    assert (
+        c["owner"]
+        .post(
+            f"/companies/{cid}/invitations",
+            json={"username": "member", "role": "admin"},
+        )
+        .status_code
+        == 422
+    )
+    join(c, cid, "member")
+    assert (
+        c["member"]
+        .put(f"/companies/{cid}/members/{c['member'].user_id}", json={"role": "admin"})
+        .status_code
+        == 403
+    )
+    assert (
+        c["owner"]
+        .put(f"/companies/{cid}/members/{c['member'].user_id}", json={"role": "owner"})
+        .status_code
+        == 422
+    )
+
+
+def test_anonymous_access_and_missing_write_header_cannot_manage_company(team):
+    _, c = team
+    cid = company(c)
+    client = c["owner"]
+    for path in ("/companies", "/company-invitations", f"/companies/{cid}"):
+        assert (
+            client.get(path, headers={"Cookie": "guardian_session=invalid"}).status_code
+            == 401
+        )
+    for method, path, body in (
+        ("POST", "/companies", {"name": "CSRF company"}),
+        ("POST", f"/companies/{cid}/invitations", {"username": "member"}),
+        ("POST", f"/companies/{cid}/transfer/{c['member'].user_id}", None),
+        ("DELETE", f"/companies/{cid}", None),
+    ):
+        assert (
+            client.request(
+                method, path, json=body, headers={"X-API-Guardian": ""}
+            ).status_code
+            == 403
+        )
+    assert len(client.get("/companies").json()) == 1
+    assert c["member"].get("/company-invitations").json() == []
+
+
+def test_decline_delete_and_concurrent_accept_do_not_leave_reusable_invitations(team):
+    app, c = team
+    cid = company(c)
+    invitation = f"/companies/{cid}/invitations"
+    assert c["owner"].post(invitation, json={"username": "member"}).status_code == 201
+    assert c["member"].post(f"/company-invitations/{cid}/decline").status_code == 200
+    assert c["member"].post(f"/company-invitations/{cid}/accept").status_code == 404
+    assert c["owner"].post(invitation, json={"username": "member"}).status_code == 201
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(
+            executor.map(
+                lambda _: (
+                    c["member"].post(f"/company-invitations/{cid}/accept").status_code
+                ),
+                range(2),
+            )
+        )
+    assert sorted(results) == [200, 404]
+    with Session(app.state.engine) as session:
+        assert (
+            len(
+                session.exec(
+                    select(Membership).where(
+                        Membership.company_id == cid,
+                        Membership.user_id == c["member"].user_id,
+                    )
+                ).all()
+            )
+            == 1
+        )
+    assert c["owner"].post(invitation, json={"username": "admin"}).status_code == 201
+    assert c["owner"].delete(f"/companies/{cid}").status_code == 204
+    assert c["admin"].post(f"/company-invitations/{cid}/accept").status_code == 404
+    assert c["admin"].get("/company-invitations").json() == []
+    next_cid = company(c)
+    assert next_cid > cid
+
+
+def test_concurrent_ownership_transfers_leave_exactly_one_owner(team):
+    app, c = team
+    cid = company(c)
+    join(c, cid, "admin")
+    join(c, cid, "member")
+    ids = [c["admin"].user_id, c["member"].user_id]
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(
+            executor.map(
+                lambda uid: (
+                    c["owner"].post(f"/companies/{cid}/transfer/{uid}").status_code
+                ),
+                ids,
+            )
+        )
+    assert sorted(results) == [200, 403]
+    with Session(app.state.engine) as session:
+        assert session.get(Company, cid).owner_id in ids
+    roles = [
+        c[name].get(f"/companies/{cid}").json()["role"]
+        for name in ("owner", "admin", "member")
+    ]
+    assert roles.count("owner") == 1
+    assert roles[0] == "admin"
+
+
+def test_two_companies_and_personal_scope_do_not_mix_aggregates_or_reports(team):
+    _, c = team
+    a = company(c)
+    b = c["outsider"].post("/companies", json={"name": "Other company"}).json()["id"]
+    c["outsider"].post(f"/companies/{b}/invitations", json={"username": "owner"})
+    c["owner"].post(f"/company-invitations/{b}/accept")
+    pa = (
+        c["owner"]
+        .post("/projects", json={"name": "Company A private", "company_id": a})
+        .json()["id"]
+    )
+    pb = (
+        c["outsider"]
+        .post("/projects", json={"name": "Company B private", "company_id": b})
+        .json()["id"]
+    )
+    personal = (
+        c["owner"].post("/projects", json={"name": "Personal secret"}).json()["id"]
+    )
+    source(c["owner"], pa)
+    source(c["outsider"], pb)
+    for scope, expected in ((a, pa), (b, pb), (None, personal)):
+        headers = {"X-Company-ID": str(scope)} if scope else {}
+        assert [
+            p["id"] for p in c["owner"].get("/projects", headers=headers).json()
+        ] == [expected]
+        assert [
+            p["project"]["id"]
+            for p in c["owner"].get("/workspace", headers=headers).json()["projects"]
+        ] == [expected]
+        assert all(
+            r["project_id"] == expected
+            for r in c["owner"].get("/workspace/history", headers=headers).json()
+        )
+    ra = (
+        c["owner"]
+        .post(
+            "/workspace/reports",
+            headers={"X-Company-ID": str(a)},
+            json={"title": "A only"},
+        )
+        .json()["id"]
+    )
+    assert c["owner"].get("/workspace/reports").json() == []
+    assert (
+        c["owner"].get("/workspace/reports", headers={"X-Company-ID": str(b)}).json()
+        == []
+    )
+    assert c["outsider"].get(f"/workspace/reports/{ra}").status_code == 404
+    for headers in ({}, {"X-Company-ID": str(b)}):
+        assert (
+            c["owner"]
+            .post(
+                "/workspace/reports",
+                headers=headers,
+                json={"title": "Do not copy", "project_id": pa},
+            )
+            .status_code
+            == 409
+        )
+
+
+def test_removed_member_cannot_write_through_old_project_and_comment_links(team):
+    _, c = team
+    cid = company(c)
+    join(c, cid, "member")
+    pid = (
+        c["member"]
+        .post("/projects", json={"name": "Keep unchanged", "company_id": cid})
+        .json()["id"]
+    )
+    analysis = source(c["member"], pid)
+    fid = analysis["code_findings"][0]["id"]
+    sha = analysis["sha256"]
+    comment = (
+        c["member"]
+        .post(
+            f"/projects/{pid}/findings/{fid}/comments",
+            json={"source_sha256": sha, "content": "Original"},
+        )
+        .json()["id"]
+    )
+    context = (
+        c["member"]
+        .get(
+            f"/projects/{pid}/ai-context",
+            params={"finding_id": fid, "source_sha256": sha},
+        )
+        .json()
+    )
+    c["owner"].delete(f"/companies/{cid}/members/{c['member'].user_id}")
+    attempts = [
+        ("PUT", f"/projects/{pid}", {"name": "Hijacked", "company_id": cid}),
+        ("DELETE", f"/projects/{pid}", None),
+        (
+            "POST",
+            f"/projects/{pid}/github-import",
+            {"repository": "https://github.com/example/example"},
+        ),
+        (
+            "POST",
+            f"/projects/{pid}/dependency-scan",
+            {"source_sha256": sha, "allow_package_lookup": True},
+        ),
+        (
+            "POST",
+            f"/projects/{pid}/findings/{fid}/comments",
+            {"source_sha256": sha, "content": "Injected"},
+        ),
+        (
+            "PUT",
+            f"/projects/{pid}/comments/{comment}",
+            {"source_sha256": sha, "content": "Changed"},
+        ),
+        ("DELETE", f"/projects/{pid}/comments/{comment}", None),
+        (
+            "PUT",
+            f"/workspace/projects/{pid}/findings/{fid}",
+            {"source_sha256": sha, "status": "dismissed", "note": "Injected"},
+        ),
+        (
+            "POST",
+            f"/projects/{pid}/ai-review",
+            {
+                "source_sha256": sha,
+                "finding_id": fid,
+                "context_sha256": context["context_sha256"],
+                "allow_source_review": True,
+            },
+        ),
+    ]
+    for method, path, body in attempts:
+        assert c["member"].request(method, path, json=body).status_code == 404, path
+    assert c["owner"].get(f"/projects/{pid}").json()["name"] == "Keep unchanged"
+    assert (
+        c["owner"]
+        .get(f"/projects/{pid}/findings/{fid}/discussion")
+        .json()["comments"][0]["content"]
+        == "Original"
+    )
+    assert (
+        c["member"]
+        .get(
+            f"/projects/{pid}/source-file",
+            params={
+                "file": analysis["code_findings"][0]["evidence"][0]["file"],
+                "sha256": sha,
+            },
+        )
+        .status_code
+        == 404
+    )
+
+
+def test_revoked_during_ai_request_does_not_save_or_return_review(team, monkeypatch):
+    import httpx2 as httpx
+    from test_ai_reviews import Body, candidate, configure
+
+    from app.ai_reviews import AIReview, AIReviewLimit
+
+    app, c = team
+    cid = company(c)
+    join(c, cid, "member")
+    pid = (
+        c["owner"]
+        .post("/projects", json={"name": "In-flight review", "company_id": cid})
+        .json()["id"]
+    )
+    analysis = source(c["owner"], pid)
+    fid = analysis["code_findings"][0]["id"]
+
+    def handler(request):
+        assert (
+            c["owner"]
+            .delete(f"/companies/{cid}/members/{c['member'].user_id}")
+            .status_code
+            == 204
+        )
+        return httpx.Response(200, stream=Body(candidate(json.loads(request.content))))
+
+    configure(app, monkeypatch, handler)
+    preview = (
+        c["member"]
+        .get(
+            f"/projects/{pid}/ai-context",
+            params={"source_sha256": analysis["sha256"], "finding_id": fid},
+        )
+        .json()
+    )
+    response = c["member"].post(
+        f"/projects/{pid}/ai-review",
+        json={
+            "source_sha256": analysis["sha256"],
+            "finding_id": fid,
+            "context_sha256": preview["context_sha256"],
+            "allow_source_review": True,
+        },
+    )
+    assert response.status_code == 404
+    with Session(app.state.engine) as session:
+        assert session.exec(select(AIReview)).all() == []
+        assert session.get(AIReviewLimit, c["member"].user_id).busy_until == 0
+
+
+def test_simultaneous_case_variant_registration_creates_one_username(team):
+    app, c = team
+
+    def register_case(pair):
+        name, client = pair
+        return client.post(
+            "/auth/register", json={"username": name, "password": "race-password-123"}
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        statuses = list(
+            executor.map(
+                register_case, [("Same_User", c["admin"]), ("same_user", c["member"])]
+            )
+        )
+    assert sorted(statuses) == [201, 409]
+    with Session(app.state.engine) as session:
+        assert (
+            len(session.exec(select(User).where(User.username == "same_user")).all())
+            == 1
+        )
+
+
+def test_comment_moderation_identity_source_and_project_boundaries(team):
+    _, c = team
+    cid = company(c)
+    join(c, cid, "member")
+    join(c, cid, "admin")
+    c["owner"].put(
+        f"/companies/{cid}/members/{c['admin'].user_id}", json={"role": "admin"}
+    )
+    pid = (
+        c["owner"]
+        .post("/projects", json={"name": "Discussion", "company_id": cid})
+        .json()["id"]
+    )
+    other = (
+        c["owner"]
+        .post("/projects", json={"name": "Other discussion", "company_id": cid})
+        .json()["id"]
+    )
+    analysis = source(c["owner"], pid)
+    fid, sha = analysis["code_findings"][0]["id"], analysis["sha256"]
+    route = f"/projects/{pid}/findings/{fid}/comments"
+    body = {"source_sha256": sha, "content": "Owner's original text"}
+    assert (
+        c["member"]
+        .post(route, json={**body, "author_id": c["owner"].user_id})
+        .status_code
+        == 422
+    )
+    assert c["member"].post(route, json={**body, "content": "   "}).status_code == 422
+    comment = c["owner"].post(route, json=body).json()["id"]
+    edit = f"/projects/{pid}/comments/{comment}"
+    assert c["member"].delete(edit).status_code == 403
+    assert (
+        c["admin"].put(edit, json={**body, "content": "Admin rewrite"}).status_code
+        == 403
+    )
+    assert (
+        c["owner"].put(edit, json={**body, "source_sha256": "0" * 64}).status_code
+        == 409
+    )
+    assert c["owner"].delete(f"/projects/{other}/comments/{comment}").status_code == 404
+    discussion = c["member"].get(f"/projects/{pid}/findings/{fid}/discussion").json()
+    assert discussion["comments"][0]["content"] == body["content"]
+    assert len(discussion["activity"]) == 1
+    assert c["admin"].delete(edit).status_code == 204
+    discussion = c["member"].get(f"/projects/{pid}/findings/{fid}/discussion").json()
+    assert discussion["comments"] == []
+    assert discussion["activity"][0]["actor"] == "admin"
