@@ -468,6 +468,12 @@
 .ws-link-button:hover {
   text-decoration: underline;
 }
+.ws-back-link {
+  display: inline-flex;
+  margin-bottom: 24px;
+  color: #176e53;
+  font-weight: 600;
+}
 .ws-method {
   font-size: 10px;
   font-weight: 700;

@@ -27,7 +27,7 @@ test("local AI review previews source, saves separately, links to code and prese
   ).json();
   await page.goto("/app#findings");
   await page
-    .getByRole("button", {
+    .getByRole("link", {
       name: "Caller input reaches a shell command",
       exact: true,
     })
@@ -66,12 +66,6 @@ test("local AI review previews source, saves separately, links to code and prese
     ).json(),
   ).toEqual(analysis);
   await page.reload();
-  await page
-    .getByRole("button", {
-      name: "Caller input reaches a shell command",
-      exact: true,
-    })
-    .click();
   await panel.getByRole("button", { name: "Open AI review" }).click();
   await expect(result).toContainText(
     "Review the operation before trusting request input.",
@@ -134,7 +128,7 @@ test("missing local model explains setup while deterministic findings remain usa
   );
   await page.goto("/app#findings");
   await page
-    .getByRole("button", {
+    .getByRole("link", {
       name: "Caller input reaches a shell command",
       exact: true,
     })

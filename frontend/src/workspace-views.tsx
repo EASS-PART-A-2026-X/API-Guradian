@@ -152,6 +152,52 @@ export function WorkspaceView({
   onReload: () => Promise<void>;
   onPreferences: (p: Preferences) => void;
 }) {
+  const findingParams = new URLSearchParams(window.location.hash.split("?")[1]);
+  if (page === "findings" && findingParams.has("finding")) {
+    const project = data.projects.find(
+      (p) => String(p.project.id) === findingParams.get("project"),
+    );
+    const finding = project?.findings.find(
+      (f) => f.id === findingParams.get("finding"),
+    );
+    findingParams.delete("finding");
+    if (findingParams.has("listProject")) {
+      findingParams.set("project", findingParams.get("listProject")!);
+      findingParams.delete("listProject");
+    }
+    const back = `#findings${findingParams.size ? `?${findingParams}` : ""}`;
+    return (
+      <section className="workspace-view" aria-label="Finding details">
+        <a className="ws-back-link" href={back}>
+          ← Back to findings
+        </a>
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">API GUARDIAN · FINDING REVIEW</p>
+            <h1>
+              Finding details<span>.</span>
+            </h1>
+            <p className="subtitle">
+              {project?.project.name || "Workspace finding"}
+            </p>
+          </div>
+        </div>
+        {project && finding ? (
+          <FindingDetail
+            key={`${project.project.id}:${finding.id}:${project.analysis?.sha256}`}
+            item={project}
+            finding={finding}
+            onReload={onReload}
+          />
+        ) : (
+          <Empty>
+            This finding is no longer available. Return to findings to view the
+            current analysis.
+          </Empty>
+        )}
+      </section>
+    );
+  }
   const description = {
     overview:
       "Your projects, review priorities and recent analyses in one place.",
@@ -377,11 +423,24 @@ function Findings({
 }) {
   const params = new URLSearchParams(window.location.hash.split("?")[1]);
   const [project, setProject] = useState(params.get("project") || "all");
-  const [query, setQuery] = useState("");
-  const [severity, setSeverity] = useState(initialSeverity);
-  const [level, setLevel] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [selected, setSelected] = useState(params.get("finding") || "");
+  const [query, setQuery] = useState(params.get("q") || "");
+  const [severity, setSeverity] = useState(
+    params.get("severity") || initialSeverity,
+  );
+  const [level, setLevel] = useState(params.get("level") || "all");
+  const [status, setStatus] = useState(params.get("status") || "all");
+  function findingLink(projectId: number, findingId: string) {
+    const target = new URLSearchParams({
+      project: String(projectId),
+      finding: findingId,
+      q: query,
+      severity,
+      level,
+      status,
+      listProject: project,
+    });
+    return `#findings?${target}`;
+  }
   const rows = data.projects
     .flatMap((p) => p.findings.map((f) => ({ p, f })))
     .filter(
@@ -394,9 +453,6 @@ function Findings({
           .toLowerCase()
           .includes(query.toLowerCase()),
     );
-  const active = rows.find(
-    ({ p, f }) => `${p.project.id}:${f.id}` === selected || f.id === selected,
-  );
   return (
     <>
       <div className="ws-filters">
@@ -458,21 +514,14 @@ function Findings({
           </thead>
           <tbody>
             {rows.map(({ p, f }) => (
-              <tr
-                key={`${p.project.id}:${f.id}`}
-                className={
-                  active?.p.project.id === p.project.id && active.f.id === f.id
-                    ? "ws-selected"
-                    : ""
-                }
-              >
+              <tr key={`${p.project.id}:${f.id}`}>
                 <td>
-                  <button
+                  <a
                     className="ws-link-button"
-                    onClick={() => setSelected(`${p.project.id}:${f.id}`)}
+                    href={findingLink(p.project.id, f.id)}
                   >
                     {f.title}
-                  </button>
+                  </a>
                   <small>
                     Level {f.level} · {f.rule}
                   </small>
@@ -498,14 +547,6 @@ function Findings({
           </Empty>
         )}
       </div>
-      {active && (
-        <FindingDetail
-          key={`${active.p.project.id}:${active.f.id}:${active.p.analysis?.sha256}`}
-          item={active.p}
-          finding={active.f}
-          onReload={onReload}
-        />
-      )}
     </>
   );
 }

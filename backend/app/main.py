@@ -30,6 +30,7 @@ from app.dependency_scan import router as dependency_router
 from app.github_import import router as github_router
 from app.inventory import ProjectSpecification
 from app.inventory import router as inventory_router
+from app.local_config import load_local_ai_settings
 from app.projects import ApiProject, ProjectInput, ProjectRead
 from app.source_analysis import ProjectSource, SourceAnalysis
 from app.source_analysis import router as source_router
@@ -264,4 +265,5 @@ def create_app(database_url: str | None = None) -> FastAPI:
     return app
 
 
+load_local_ai_settings()
 app = create_app()

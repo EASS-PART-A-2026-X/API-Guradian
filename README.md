@@ -2,18 +2,11 @@
 
 API Guardian helps developers inspect Python API projects for potential security weaknesses. Upload a ZIP or import a public GitHub repository, discover entry points, follow code evidence and review suggestions. Supported frameworks: **FastAPI, Flask and Django/DRF**.
 
-<<<<<<< HEAD
 **Stack:** React + Vite + TypeScript, FastAPI + Pydantic, SQLModel + SQLite, independent Pydantic AI service + Gemini (optional local Ollama).
 
 ```text
 Browser (:5173) -> Frontend /api proxy -> Backend (:8000) -> SQLite
                                              -> AI service (:8001) -> Gemini
-=======
-**Stack:** React + Vite + TypeScript, FastAPI + Pydantic, SQLModel + SQLite.
-
-```text
-Browser (:5173) -> Vite /api proxy -> FastAPI (:8000) -> SQLite
->>>>>>> ddedab16e8115865442cf650b98d774622edac44
 ```
 
 Only the backend accesses the database. Uploaded code is analyzed without executing it. Static findings are potential weaknesses; optional local-lab checks demonstrate specific access-control behavior.
@@ -66,10 +59,7 @@ Docker execution was **not verified in the editing environment**. [Docker logs, 
 - ZIP/GitHub source import, discovered entry points, security dashboard and highlighted file/line evidence.
 - Input -> helper -> operation traces, reviewable fix suggestions and optional OSV dependency checks.
 - Automated browser flows, responsive layout and persistent header/sidebar navigation.
-<<<<<<< HEAD
 - Workspace overview, cross-project findings and entry points, dependency review, scan comparisons, saved downloadable reports and account preferences.
-=======
->>>>>>> ddedab16e8115865442cf650b98d774622edac44
 
 **Run the frontend** — Node.js **22.12+** and npm required. Keep the backend running and open a second PowerShell terminal in the repository root:
 
@@ -80,7 +70,6 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-<<<<<<< HEAD
 Open **[API Guardian](http://127.0.0.1:5173)** for the public landing page. Choose **Get started** to open the [sign-in/workspace](http://127.0.0.1:5173/app). On later starts, skip `npm.cmd ci` unless dependencies changed. Stop either server with **Ctrl+C**. On macOS/Linux, use `npm` and start the backend through `uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000` from `backend/`.
 
 From sign-in, choose **Create account**, create a project, then open its analysis and upload a ZIP or select GitHub import. Existing project hash links remain supported. Try `frontend/tests/fixtures/security-review.zip` for a static example; never execute that fixture. GitHub imports and OSV lookups need internet access. Rule-based guidance and optional AI reviews never change files automatically.
@@ -91,7 +80,7 @@ An independent **Pydantic AI** service uses **Gemini 3.5 Flash-Lite**, currently
 
 Run once from the root: `powershell -ExecutionPolicy Bypass -File scripts/setup-ai.ps1`. Create a key in [Google AI Studio](https://aistudio.google.com/api-keys) and set `GEMINI_API_KEY` in the ignored root `.env`. Use a free-tier project and keep paid billing disabled; quotas and billing are controlled by Google. Install AI-service dependencies with `cd ai-service; uv sync --locked`.
 
-From the root, use separate terminals for `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -Service ai` and `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -Service backend`, plus the frontend command above. The scripts load `.env`; the Google key is loaded only into the AI-service process. Restart both services after changing the selected provider/model.
+From the root, use separate terminals for `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -Service ai` and `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1 -Service backend`, plus the frontend command above. The scripts load `.env`; the Google key is loaded only into the AI-service process. The standard backend uvicorn command also loads backend AI settings from the root `.env`, so it works with AI reviews. Keep the separate AI service running on port 8001. Restart both services after changing the selected provider/model.
 
 **Docker Compose:** after configuring `.env`, run `docker compose up --build -d` for the three application services, then open port 5173. Data survives `docker compose down`; avoid `down -v` when keeping it. Ollama remains an explicit optional provider. Docker execution remains unverified here. [AI setup, provider options, tests and limitations](docs/ai-review.md).
 
@@ -99,16 +88,6 @@ From the root, use separate terminals for `powershell -ExecutionPolicy Bypass -F
 
 **Frontend verification** — from `frontend/` after dependency installation:
 
-=======
-Open **[API Guardian](http://127.0.0.1:5173)**. On later starts, skip `npm.cmd ci` unless dependencies changed. Stop either server with **Ctrl+C**. On macOS/Linux, use `npm` and start the backend through `uv run --locked uvicorn app.main:app --host 127.0.0.1 --port 8000` from `backend/`.
-
-Choose **Create account**, create a project, then open its analysis and upload a ZIP or select GitHub import. Try `frontend/tests/fixtures/security-review.zip` for a static example; never execute that fixture. GitHub imports and OSV lookups need internet access. Suggestions use deterministic rules and never change files automatically.
-
-**Existing local demo:** `guardian_demo` / `z5WvbQm-Ln4FnB-8m5KN7WRH`. This account exists only in the original local database; new clones and Docker require registration.
-
-**Frontend verification** — from `frontend/` after dependency installation:
-
->>>>>>> ddedab16e8115865442cf650b98d774622edac44
 ```powershell
 npm.cmd run build
 npx.cmd playwright install chromium

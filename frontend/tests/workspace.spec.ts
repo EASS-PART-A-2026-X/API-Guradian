@@ -53,12 +53,17 @@ test("workspace navigation connects inventory, evidence, persisted triage, depen
     .getByRole("combobox", { name: "Category", exact: true })
     .selectOption("4");
   await page
-    .getByRole("button", {
+    .getByRole("link", {
       name: "Caller input reaches a shell command",
       exact: true,
     })
     .first()
     .click();
+  await expect(page).toHaveURL(/#findings\?.*finding=/);
+  await expect(page.locator(".ws-table")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Back to findings" }),
+  ).toBeInViewport();
   const review = page.getByRole("region", {
     name: "Finding review",
     exact: true,
@@ -75,16 +80,17 @@ test("workspace navigation connects inventory, evidence, persisted triage, depen
   await review.getByRole("button", { name: "Save review" }).click();
   await expect(review.getByRole("status")).toContainText("Review saved");
   await page.reload();
-  await page
-    .getByRole("combobox", { name: "Review status", exact: true })
-    .selectOption("reviewing");
-  await page
-    .getByRole("button", {
-      name: "Caller input reaches a shell command",
-      exact: true,
-    })
-    .first()
-    .click();
+  await expect(review.getByLabel("Review note")).toHaveValue(
+    "Confirm shell command input is validated.",
+  );
+  await page.getByRole("link", { name: "Back to findings" }).click();
+  await expect(
+    page.getByRole("combobox", { name: "Category", exact: true }),
+  ).toHaveValue("4");
+  await expect(
+    page.getByRole("region", { name: "Finding review", exact: true }),
+  ).toHaveCount(0);
+  await page.goBack();
   await expect(review.getByLabel("Review note")).toHaveValue(
     "Confirm shell command input is validated.",
   );
