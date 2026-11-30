@@ -48,6 +48,12 @@ The local `backend/data/api_guardian.db` is not mounted into Compose. Create acc
 
 The default three-service Gemini stack was verified on 30 November 2026: all images built, backend/AI health checks passed, the production Nginx frontend worked in a headless browser, and accounts, roles, source, comments, reports and a real Gemini review survived `down` followed by container recreation with the same volume. Backend and AI containers ran as UID 10001; the Google key was absent from the backend. [Recorded Docker results](docker-verification.json). Optional Ollama/GPU Compose profiles were not tested in this run; they are described in [AI reviews](ai-review.md#docker-compose).
 
+### Client addresses and parallel stacks
+
+Nginx replaces client-supplied `X-Forwarded-For` with the actual peer address. Uvicorn trusts forwarding only from the dedicated proxy network (`GUARDIAN_PROXY_SUBNET`, default `172.30.81.0/24`); the AI service uses a separate network. This prevents a shared proxy address from consuming every user's authentication allowance and prevents incoming forwarding headers from bypassing limits. Do not publish the backend directly or broaden trusted forwarding to `*`.
+
+For concurrent Compose projects, choose a different unused private `/24` subnet for each project and keep that value for all its Compose commands. If a subnet conflicts with your network or another stack, change `GUARDIAN_PROXY_SUBNET` before starting. Native development continues to use loopback forwarding trust. Users behind the same NAT may still share the per-IP limit. The real two-client Docker check and recreated-stack persistence results are [recorded separately](coverage-verification-2026-11-30.json).
+
 ### Repeat the Docker smoke check
 
 Use a separate Compose project and port so verification does not affect a working deployment. The optional smoke harness needs the installed native backend Python environment; normal Docker application use does not.
@@ -56,6 +62,7 @@ PowerShell, from the repository root:
 
 ```powershell
 $env:FRONTEND_PORT='55173'
+$env:GUARDIAN_PROXY_SUBNET='172.30.82.0/24'
 docker compose --project-name guardian-docker-check up --build -d --wait
 .\backend\.venv\Scripts\python.exe scripts/docker-smoke.py create --ai
 docker compose --project-name guardian-docker-check down
@@ -178,11 +185,11 @@ npm.cmd test
 
 Use `npm`/`npx` on Linux/macOS. On Windows with Edge installed, instead of downloading Chromium, set `$env:PLAYWRIGHT_CHANNEL='msedge'` before `npm.cmd test`. Browser tests start isolated servers on **5174, 8010, 8012 and 8013**, use temporary databases and require the installed `backend/.venv`.
 
-The suite substitutes external GitHub/OSV/Gemini responses where documented; browser success is not a live cloud-provider evaluation. [Recorded AI evaluations](ai-review.md#verification) describe the separate synthetic Gemini/Ollama runs. Tests do not require starting your development servers.
+The scanner additionally has a [labelled offline evaluation](security-analysis.md#expanded-coverage-and-reproducible-scanner-evidence), with a separately recorded pinned public-repository check. The suite substitutes external GitHub/OSV/Gemini responses where documented; browser success is not a live cloud-provider evaluation. [Recorded AI evaluations](ai-review.md#verification) describe the separate synthetic Gemini/Ollama runs. Tests do not require starting your development servers.
 
 ### Recorded company and regression review — 30 November 2026
 
-The local full-suite run passed **206 backend tests**, **10 AI-service tests** and **32 browser tests**, plus strict TypeScript checking, the Vite production build and Python Ruff checks. The browser suite uses the real frontend/backend with temporary SQLite databases and isolated test ports. It does not modify the developer's demo company or accounts.
+The local full-suite run passed **225 backend tests**, **13 AI-service tests** and **33 browser tests**, plus strict TypeScript checking, the Vite production build and Python Ruff checks. The browser suite uses the real frontend/backend with temporary SQLite databases and isolated test ports. It does not modify the developer's demo company or accounts.
 
 [Backend company tests](../backend/tests/test_companies.py) cover case-normalized username uniqueness (including simultaneous registration), expired/revoked/declined invitations, duplicate acceptance, competing ownership transfers, role escalation attempts, forged input fields, personal/company and cross-company report isolation, stale write links after removal, comment authorship/moderation and removal during an in-flight AI review. Existing tests also cover database migrations and source-version preservation.
 

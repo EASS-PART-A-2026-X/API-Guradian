@@ -727,6 +727,7 @@ def analyze_upload(data: bytes, filename: str) -> tuple[Analysis, dict[str, str]
     if len(data) > MAX_UPLOAD:
         raise ValueError("ZIP upload must be at most 10 MB.")
     files = {}
+    documents = {}
     manifests = {}
     manifest_notices = []
     total = 0
@@ -751,6 +752,18 @@ def analyze_upload(data: bytes, filename: str) -> tuple[Analysis, dict[str, str]
                 if entry.is_dir() or set(path.parts) & IGNORED:
                     continue
                 if path.suffix != ".py":
+                    if path.suffix.lower() in {".yaml", ".yml", ".json"}:
+                        if entry.filename in documents:
+                            raise ValueError(
+                                "Archive contains duplicate document paths."
+                            )
+                        if entry.file_size <= 1024 * 1024 and len(documents) < 100:
+                            try:
+                                documents[entry.filename] = archive.read(entry).decode(
+                                    "utf-8-sig"
+                                )
+                            except UnicodeError:
+                                pass
                     if is_manifest(entry.filename):
                         if entry.filename in manifests:
                             raise ValueError(
@@ -801,9 +814,15 @@ def analyze_upload(data: bytes, filename: str) -> tuple[Analysis, dict[str, str]
 
     django = DjangoAnalyzer(project)
     endpoints.extend(django.analyze())
+    from app.connexion_analysis import ConnexionAnalyzer
+
+    connexion = ConnexionAnalyzer(project, documents)
+    endpoints.extend(connexion.analyze())
     if len(endpoints) > 2000:
         raise ValueError("Archive exceeds 2,000 supported entry points.")
-    frameworks = sorted({e.framework for e in endpoints} | django.frameworks)
+    frameworks = sorted(
+        {e.framework for e in endpoints} | django.frameworks | connexion.frameworks
+    )
     from app.code_security import CodeSecurityAnalyzer
 
     security = CodeSecurityAnalyzer(project, endpoints)
@@ -812,9 +831,10 @@ def analyze_upload(data: bytes, filename: str) -> tuple[Analysis, dict[str, str]
     dependencies.notices.extend(manifest_notices)
     notices = [
         "Static analysis only: authentication signals do not prove security or authorization. Uploaded code is never executed.",
-        "Supports FastAPI and Flask decorator routes, Django URL configurations, and supported Django REST Framework views and routers. Dynamic registration, external views, custom guards and runtime configuration can require manual review.",
+        "Supports FastAPI and Flask decorator routes, bundled Connexion OpenAPI operationIds, Django URL configurations, and supported Django REST Framework views and routers. Dynamic registration, external views, custom resolvers/guards and runtime configuration can require manual review.",
         *project.notices,
         *django.notices,
+        *connexion.notices,
         *security.notices,
     ]
     if not endpoints:
@@ -831,9 +851,13 @@ def analyze_upload(data: bytes, filename: str) -> tuple[Analysis, dict[str, str]
         source_available=True,
         frameworks=frameworks,
         code_findings=code_findings,
-        code_analysis_version=3,
+        code_analysis_version=4,
         dependencies=dependencies,
-    ), {**files, **manifests}
+    ), {
+        **files,
+        **manifests,
+        **{name: documents[name] for name in connexion.used_documents},
+    }
 
 
 def analyze_zip(data: bytes, filename: str) -> Analysis:

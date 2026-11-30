@@ -297,4 +297,4 @@ def test_password_kdf_output_is_not_reported_as_raw_assignment():
     malformed = scan(
         "def endpoint(request):\n x={}\n x.get([])\n return request.data.get([])\n"
     )
-    assert malformed.code_analysis_version == 3
+    assert malformed.code_analysis_version == 4

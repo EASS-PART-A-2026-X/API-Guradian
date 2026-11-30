@@ -192,6 +192,12 @@ export function ProjectWorkspace({
         </button>
       </div>
       {project.description && <p className="muted">{project.description}</p>}
+      {analysis && (analysis.code_analysis_version || 0) < 4 && (
+        <p className="state" role="status">
+          This saved scan predates expanded Connexion and helper coverage.
+          Re-import your source to run the current checks.
+        </p>
+      )}
       <form
         className="source-upload source-import"
         onSubmit={upload}
@@ -201,16 +207,17 @@ export function ProjectWorkspace({
           <h2>{analysis ? "Analyze a new version" : "Upload your project"}</h2>
           <p>
             Choose a source ZIP or import a public GitHub repository. Both
-            analyze FastAPI, Flask and Django/DRF source without running it.
+            analyze FastAPI, Flask, Django/DRF and supported Connexion source
+            without running it.
           </p>
           <small>
             Up to 10 MB compressed, 25 MB expanded, 400 Python files. Exclude
             virtual environments and dependencies.
           </small>
           <small className="source-retention-note">
-            Python source and supported dependency manifests are saved privately
-            with your report for review. Deleting the project removes its saved
-            source.
+            Python source, referenced API specifications and supported
+            dependency manifests are saved privately with your report for
+            review. Deleting the project removes its saved source.
           </small>
         </div>
         <div

@@ -6,7 +6,7 @@ API Guardian reviews Python API projects for potential security weaknesses. Impo
 
 ## What it does
 
-- Discovers entry points in **FastAPI, Flask and Django/DRF** projects.
+- Discovers entry points in **FastAPI, Flask, Django/DRF and supported Connexion** projects.
 - Flags authentication, authorization and unsafe-code patterns with original **file paths, line numbers and input-to-operation traces**.
 - Provides dedicated finding pages, human review status and optional **Gemini AI explanations** with source references.
 - Checks declared dependency versions against **OSV**, compares scan history and exports saved reports.

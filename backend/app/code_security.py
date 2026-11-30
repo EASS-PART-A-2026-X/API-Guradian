@@ -291,6 +291,14 @@ class CodeSecurityAnalyzer:
 
     def resolve_call(self, file, call, function):
         key = self.p.resolve(file, call.func)
+        if isinstance(call.func, ast.Attribute):
+            class_file, class_name = self.p.resolve(file, call.func.value)
+            candidate = self.named.get((class_file, f"{class_name}.{call.func.attr}"))
+            if candidate is not None and any(
+                isinstance(d, ast.Name) and d.id in {"staticmethod", "classmethod"}
+                for d in candidate.decorator_list
+            ):
+                return class_file, candidate
         if (
             isinstance(call.func, ast.Attribute)
             and isinstance(call.func.value, ast.Name)
@@ -306,6 +314,24 @@ class CodeSecurityAnalyzer:
             return Fact(constant=node.value)
         if node is None:
             return Fact()
+        if isinstance(node, (ast.Name, ast.Attribute)):
+            root = node
+            while isinstance(root, ast.Attribute):
+                root = root.value
+            shadowed = isinstance(root, ast.Name) and root.id in flow.env
+            declaration = self.globals.get(self.p.resolve(file, node))
+            if (
+                not shadowed
+                and isinstance(declaration, ast.Call)
+                and self.q(self.p.resolve(file, node)[0], declaration.func)
+                in {
+                    "flask_sqlalchemy.SQLAlchemy",
+                    "sqlalchemy.create_engine",
+                    "sqlmodel.create_engine",
+                    "sqlite3.connect",
+                }
+            ):
+                return Fact(database=True)
         if isinstance(node, ast.Name):
             if self.q(file, node) == "flask_login.current_user":
                 return Fact(principal=True)

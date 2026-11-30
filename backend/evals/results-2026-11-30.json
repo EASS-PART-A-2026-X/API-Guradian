@@ -1,0 +1,163 @@
+{
+  "run_at": "2026-11-30T15:56:35.781304+00:00",
+  "dataset_version": 1,
+  "cases": 14,
+  "passed": 14,
+  "target_rule_metrics": {
+    "true_positive": 7,
+    "false_positive": 0,
+    "false_negative": 0,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "results": [
+    {
+      "case": "flask-jwt-disabled",
+      "target_rule": "auth.jwt-verify_signature-disabled",
+      "expected_issue": true,
+      "detected": true,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "flask-jwt-verified",
+      "target_rule": "auth.jwt-verify_signature-disabled",
+      "expected_issue": false,
+      "detected": false,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "flask-raw-sql",
+      "target_rule": "code.sql-input",
+      "expected_issue": true,
+      "detected": true,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "flask-bound-sql",
+      "target_rule": "code.sql-input",
+      "expected_issue": false,
+      "detected": false,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "flask-shell",
+      "target_rule": "code.shell-input",
+      "expected_issue": true,
+      "detected": true,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "flask-fixed-argv",
+      "target_rule": "code.shell-input",
+      "expected_issue": false,
+      "detected": false,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "fastapi-pickle",
+      "target_rule": "code.deserialize-input",
+      "expected_issue": true,
+      "detected": true,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "fastapi-json",
+      "target_rule": "code.deserialize-input",
+      "expected_issue": false,
+      "detected": false,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "fastapi-unsafe-yaml",
+      "target_rule": "code.yaml-input",
+      "expected_issue": true,
+      "detected": true,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "fastapi-safe-yaml",
+      "target_rule": "code.yaml-input",
+      "expected_issue": false,
+      "detected": false,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "django-raw-sql",
+      "target_rule": "code.sql-input",
+      "expected_issue": true,
+      "detected": true,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "connexion-static-helper-raw-sql",
+      "target_rule": "code.sql-input",
+      "expected_issue": true,
+      "detected": true,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "django-bound-sql",
+      "target_rule": "code.sql-input",
+      "expected_issue": false,
+      "detected": false,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    },
+    {
+      "case": "connexion-static-helper-bound-sql",
+      "target_rule": "code.sql-input",
+      "expected_issue": false,
+      "detected": false,
+      "route_count_match": true,
+      "source_references_valid": true,
+      "passed": true
+    }
+  ],
+  "limitations": "Target-rule precision/recall only on this small labelled synthetic corpus. Other findings are not exhaustively labelled. Real-project smoke checks verify selected observations, not all vulnerabilities or exploitability.",
+  "real_project": {
+    "repository": "https://github.com/erev0s/VAmPI",
+    "commit": "f16052dce83f05847133ec98f01c5193a41de7d8",
+    "python_files": 11,
+    "expected_routes": 14,
+    "resolved_routes": 14,
+    "missing_routes": [],
+    "extra_routes": [],
+    "selected_expected_rules": [
+      "auth.raw-password-assignment",
+      "code.sql-input"
+    ],
+    "observed_rules": [
+      "auth.jwt-exception-success",
+      "auth.raw-password-assignment",
+      "auth.raw-password-comparison",
+      "code.sql-input"
+    ],
+    "potential_findings": 8,
+    "passed": true
+  }
+}

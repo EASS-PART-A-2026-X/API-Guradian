@@ -434,6 +434,9 @@ test("accounts register, sign out, sign in, and see only their own projects", as
     page.getByRole("heading", { name: "Alice private API", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
   expect((await page.request.get(`/api/projects/${id}`)).status()).toBe(401);
   await page
     .getByRole("button", { name: "Create account", exact: true })

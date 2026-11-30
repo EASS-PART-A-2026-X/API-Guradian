@@ -5,6 +5,7 @@ services:
     depends_on:
       backend: { condition: service_healthy }
     restart: unless-stopped
+    networks: [proxy]
   backend:
     build: ./backend
     environment:
@@ -14,6 +15,7 @@ services:
       AI_PROVIDER: ${AI_PROVIDER:-gemini}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       AI_MODEL: ${AI_MODEL:-api-guardian-review}
+      FORWARDED_ALLOW_IPS: ${GUARDIAN_PROXY_SUBNET:-172.30.81.0/24}
     volumes: ["guardian-data:/app/data"]
     healthcheck:
       test:
@@ -28,6 +30,7 @@ services:
       start_period: 15s
       retries: 5
     restart: unless-stopped
+    networks: [proxy, analysis]
   ai-service:
     build: ./ai-service
     environment:
@@ -50,6 +53,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    networks: [analysis]
   ollama:
     profiles: ["local"]
     image: ollama/ollama:0.40.19
@@ -60,6 +64,7 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
+    networks: [analysis]
   ollama-init:
     profiles: ["local"]
     image: ollama/ollama:0.40.19
@@ -73,6 +78,13 @@ services:
       ]
     depends_on:
       ollama: { condition: service_healthy }
+    networks: [analysis]
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: ${GUARDIAN_PROXY_SUBNET:-172.30.81.0/24}
+  analysis: {}
 volumes:
   guardian-data:
   guardian-models:
