@@ -10,7 +10,7 @@ import { SecurityDashboard } from "./security-dashboard";
 import { DependencyPanel } from "./dependency-panel";
 import type { DependencyInventory, DependencyScan } from "./dependency-panel";
 
-interface Analysis {
+export interface Analysis {
   filename: string;
   sha256: string;
   analyzed_at: string;
@@ -31,7 +31,13 @@ const labels = {
   manual_review: "Manual review needed",
 };
 
-export function ProjectWorkspace({ project }: { project: ApiProject }) {
+export function ProjectWorkspace({
+  project,
+  initialEntryId = "",
+}: {
+  project: ApiProject;
+  initialEntryId?: string;
+}) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -40,7 +46,7 @@ export function ProjectWorkspace({ project }: { project: ApiProject }) {
   const [sourceMode, setSourceMode] = useState<"zip" | "github">("zip");
   const [repository, setRepository] = useState("");
   const [revision, setRevision] = useState("");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(initialEntryId);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [codeFilter, setCodeFilter] = useState("all");
@@ -439,6 +445,7 @@ export function ProjectWorkspace({ project }: { project: ApiProject }) {
               <CodeFindingCards
                 findings={projectFindings}
                 onNavigate={setProjectFocus}
+                aiContext={{ projectId: project.id, sha256: analysis.sha256 }}
               />
               {projectFocus && (
                 <SourceViewer

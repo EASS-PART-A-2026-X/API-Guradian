@@ -1,0 +1,17 @@
+[project]
+name = "api-guardian-ai"
+version = "0.1.0"
+description = "Independent Pydantic AI security finding review service"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "pydantic-ai-slim[google,openai]>=1,<2",
+  "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

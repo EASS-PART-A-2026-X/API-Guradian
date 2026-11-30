@@ -1,0 +1,87 @@
+ .gitignore                                         |    5 [32m+[m
+ AGENTS.txt                                         |  253 [32m++[m
+ PROJECT_CONTEXT.md                                 |   15 [32m+[m
+ README.md                                          |  340 [32m++[m[31m-[m
+ backend/.env.example                               |    3 [32m+[m
+ backend/app/assign_legacy_projects.py              |   42 [32m+[m
+ backend/app/auth.py                                |  193 [32m++[m
+ backend/app/checks.py                              |  616 [32m+++++[m
+ backend/app/code_security.py                       | 1271 [32m+++++++++[m
+ backend/app/code_sinks.py                          |  241 [32m++[m
+ backend/app/dependency_inventory.py                |  344 [32m+++[m
+ backend/app/dependency_scan.py                     |  286 [32m+++[m
+ backend/app/django_analysis.py                     |  970 [32m+++++++[m
+ backend/app/github_import.py                       |  184 [32m++[m
+ backend/app/inventory.py                           |  341 [32m+++[m
+ backend/app/main.py                                |  168 [32m+[m[31m-[m
+ backend/app/projects.py                            |   15 [32m+[m[31m-[m
+ backend/app/remediation.py                         |  115 [32m+[m
+ backend/app/source_analysis.py                     |  927 [32m+++++++[m
+ backend/app/verification.py                        |  503 [32m++++[m
+ backend/app/verification_lab.py                    |   73 [32m+[m
+ backend/examples/build_verification_fixture.py     |   10 [32m+[m
+ backend/examples/verification-lab-source.zip       |  Bin [31m0[m -> [32m896[m bytes
+ backend/pyproject.toml                             |    8 [32m+[m[31m-[m
+ backend/tests/browser_app.py                       |  113 [32m+[m
+ backend/tests/test_auth.py                         |  131 [32m+[m
+ backend/tests/test_checks.py                       |  281 [32m++[m
+ backend/tests/test_code_security.py                |  300 [32m+++[m
+ backend/tests/test_code_sinks.py                   |   66 [32m+[m
+ backend/tests/test_dependency_security.py          |  372 [32m+++[m
+ backend/tests/test_django_analysis.py              |  198 [32m++[m
+ backend/tests/test_github_import.py                |  218 [32m++[m
+ backend/tests/test_inventory.py                    |  194 [32m++[m
+ backend/tests/test_projects.py                     |   50 [32m+[m[31m-[m
+ backend/tests/test_remediation_traces.py           |   49 [32m+[m
+ backend/tests/test_source_analysis.py              |  357 [32m+++[m
+ backend/tests/test_verification.py                 |  301 [32m+++[m
+ backend/uv.lock                                    |   54 [32m+[m[31m-[m
+ docs/security-analysis.md                          |   96 [32m+[m
+ frontend/.env.example                              |    1 [32m+[m
+ frontend/index.html                                |   17 [32m+[m
+ frontend/package-lock.json                         | 1626 [32m++++++++++++[m
+ frontend/package.json                              |   28 [32m+[m
+ frontend/playwright.config.ts                      |   39 [32m+[m
+ frontend/src/api.ts                                |  121 [32m+[m
+ frontend/src/auth.tsx                              |  200 [32m++[m
+ frontend/src/code-findings.tsx                     |  185 [32m++[m
+ frontend/src/dependency-panel.tsx                  |  291 [32m+++[m
+ frontend/src/main.tsx                              |  625 [32m+++++[m
+ frontend/src/security-checks.tsx                   |  287 [32m+++[m
+ frontend/src/security-dashboard.tsx                |  217 [32m++[m
+ frontend/src/source-investigation.tsx              |  479 [32m++++[m
+ frontend/src/source-workspace.tsx                  |  608 [32m+++++[m
+ frontend/src/style.css                             | 2688 [32m++++++++++++++++++++[m
+ frontend/src/verification-panel.tsx                |  374 [32m+++[m
+ frontend/src/workspace.tsx                         |  641 [32m+++++[m
+ frontend/start-dev.ps1                             |   35 [32m+[m
+ frontend/tests/backend-server.mjs                  |   52 [32m+[m
+ frontend/tests/fixtures/app.py                     |   32 [32m+[m
+ frontend/tests/fixtures/auth.py                    |    8 [32m+[m
+ frontend/tests/fixtures/code-security.zip          |  Bin [31m0[m -> [32m1438[m bytes
+ frontend/tests/fixtures/django-dynamic.zip         |  Bin [31m0[m -> [32m1042[m bytes
+ frontend/tests/fixtures/django-project.zip         |  Bin [31m0[m -> [32m1065[m bytes
+ frontend/tests/fixtures/django/project/settings.py |    6 [32m+[m
+ frontend/tests/fixtures/django/project/urls.py     |    3 [32m+[m
+ frontend/tests/fixtures/django/sample/urls.py      |    7 [32m+[m
+ frontend/tests/fixtures/django/sample/views.py     |   14 [32m+[m
+ frontend/tests/fixtures/python-project.zip         |  Bin [31m0[m -> [32m623[m bytes
+ frontend/tests/fixtures/security-review.zip        |  Bin [31m0[m -> [32m644[m bytes
+ frontend/tests/fixtures/security-review/app.py     |    8 [32m+[m
+ .../fixtures/security-review/requirements.txt      |    2 [32m+[m
+ frontend/tests/fixtures/security-review/service.py |    4 [32m+[m
+ .../tests/fixtures/security/project/settings.py    |    4 [32m+[m
+ frontend/tests/fixtures/security/project/urls.py   |    3 [32m+[m
+ frontend/tests/fixtures/security/sample/urls.py    |    9 [32m+[m
+ .../tests/fixtures/security/sample/validators.py   |    4 [32m+[m
+ frontend/tests/fixtures/security/sample/views.py   |   24 [32m+[m
+ frontend/tests/fixtures/unsafe-code.zip            |  Bin [31m0[m -> [32m355[m bytes
+ frontend/tests/fixtures/unsafe-code/app.py         |   12 [32m+[m
+ frontend/tests/lab-server.mjs                      |   27 [32m+[m
+ frontend/tests/projects.spec.ts                    |  643 [32m+++++[m
+ frontend/tests/security-review.spec.ts             |  102 [32m+[m
+ frontend/tests/verification-lab-server.mjs         |   31 [32m+[m
+ frontend/tests/verification.spec.ts                |  132 [32m+[m
+ frontend/tsconfig.json                             |   16 [32m+[m
+ frontend/vite.config.ts                            |   16 [32m+[m
+ 86 files changed, 19273 insertions(+), 51 deletions(-)

@@ -67,8 +67,11 @@ export async function request(
     }
     if (
       [403, 409, 429].includes(response.status) ||
-      ((path.endsWith("/github-import") || path.endsWith("/dependency-scan")) &&
-        [502, 504].includes(response.status))
+      ((path.endsWith("/github-import") ||
+        path.endsWith("/dependency-scan") ||
+        path.endsWith("/ai-review") ||
+        path.includes("/ai-context?")) &&
+        [502, 503, 504].includes(response.status))
     ) {
       const body: { detail?: string } = await response.json();
       throw new ApiError(

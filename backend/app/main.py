@@ -19,6 +19,8 @@ from sqlalchemy import delete, update
 from sqlalchemy.engine import Engine
 from sqlmodel import SQLModel, create_engine, select
 
+from app.ai_reviews import AIReview
+from app.ai_reviews import router as ai_router
 from app.auth import CurrentUser, DatabaseSession
 from app.auth import router as auth_router
 from app.checks import EndpointCheck
@@ -33,6 +35,8 @@ from app.source_analysis import ProjectSource, SourceAnalysis
 from app.source_analysis import router as source_router
 from app.verification import VerificationRun
 from app.verification import router as verification_router
+from app.workspace import router as workspace_router
+from app.workspace_store import AnalysisHistory, FindingReview
 
 DEFAULT_DATABASE_URL = "sqlite:///data/api_guardian.db"
 ProjectId = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -115,11 +119,13 @@ def create_app(database_url: str | None = None) -> FastAPI:
     app.include_router(github_router)
     app.include_router(dependency_router)
     app.include_router(verification_router)
+    app.include_router(workspace_router)
+    app.include_router(ai_router)
 
     @app.middleware("http")
     async def protect_requests(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/auth", "/projects")):
+        if request.url.path.startswith(("/auth", "/projects", "/workspace", "/ai")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -229,6 +235,13 @@ def create_app(database_url: str | None = None) -> FastAPI:
         )
         session.exec(
             delete(SourceAnalysis).where(SourceAnalysis.project_id == project_id)
+        )
+        session.exec(
+            delete(AnalysisHistory).where(AnalysisHistory.project_id == project_id)
+        )
+        session.exec(delete(AIReview).where(AIReview.project_id == project_id))
+        session.exec(
+            delete(FindingReview).where(FindingReview.project_id == project_id)
         )
         session.exec(
             delete(ProjectSource).where(ProjectSource.project_id == project_id)

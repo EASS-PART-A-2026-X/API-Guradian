@@ -1,5 +1,7 @@
 # API Guardian — product roadmap
 
+AI finding review is implemented in the independent `ai-service/` FastAPI/Pydantic AI application. The user selected Gemini: default `AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-3.5-flash-lite`, with a Google AI Studio free-tier API key stored only in ignored root `.env` and loaded into the AI service. Ollama remains explicitly selectable; there is no automatic provider fallback. Users preview/allow excerpts and see Google's free-tier data-use notice. Provider/model are bound into context hashes, cached reviews and response validation, preventing old local-source consent from authorizing a new cloud request. The backend owns all persistence and deterministic findings remain separate. Gemini SDK tests use mock HTTP transport; live Gemini requires an issued key (not yet configured when this note was written). Root Compose defaults to three app services; local model infrastructure uses the optional `local` profile. Docker runtime verification remains outstanding. See `docs/ai-review.md`.
+
 The agreed destination is all five security-analysis levels. Preserve this scope across development sessions.
 
 1. **Authentication declarations:** discover endpoints and explain declared authentication and permissions. Implemented for supported FastAPI, Flask, Django and DRF patterns.

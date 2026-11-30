@@ -1,3 +1,5 @@
+import { AIReviewPanel } from "./ai-review";
+
 export interface CodeEvidence {
   file: string;
   line: number;
@@ -29,9 +31,11 @@ export interface CodeFinding {
 export function CodeFindingCards({
   findings,
   onNavigate,
+  aiContext,
 }: {
   findings: CodeFinding[];
   onNavigate: (location: CodeEvidence) => void;
+  aiContext?: { projectId: number; sha256: string };
 }) {
   return (
     <div className="code-finding-list">
@@ -54,6 +58,13 @@ export function CodeFindingCards({
             <strong>{finding.severity} severity</strong>
           </div>
           <h3>{finding.title}</h3>
+          {aiContext && (
+            <AIReviewPanel
+              {...aiContext}
+              findingId={finding.id}
+              onNavigate={onNavigate}
+            />
+          )}
           <p>{finding.summary}</p>
           <p className="pattern-confidence">
             {finding.confidence === "high" ? "High" : "Medium"} confidence in

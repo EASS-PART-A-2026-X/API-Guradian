@@ -1,0 +1,4 @@
+# Optional NVIDIA GPU acceleration. Requires working Docker GPU support.
+services:
+  ollama:
+    gpus: all

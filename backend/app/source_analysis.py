@@ -24,6 +24,7 @@ from app.dependency_inventory import (
     is_manifest,
 )
 from app.projects import ApiProject
+from app.workspace_store import record_analysis, seed_previous
 
 router = APIRouter()
 SourceProjectId = Annotated[int, Path(ge=1, le=2**63 - 1)]
@@ -853,6 +854,8 @@ def save_analysis(project_id, session, user, result, files):
     saved = session.get(SourceAnalysis, project_id) or SourceAnalysis(
         project_id=project_id, report_json=""
     )
+    seed_previous(session, project_id, saved if saved.report_json else None)
+    record_analysis(session, project_id, result.model_dump(mode="json"))
     saved.report_json = result.model_dump_json()
     session.add(saved)
     source = session.get(ProjectSource, project_id) or ProjectSource(

@@ -6,9 +6,37 @@ import type { ApiProject } from "./api";
 import { AuthGate } from "./auth";
 import type { User } from "./auth";
 import { ProjectWorkspace } from "./source-workspace";
+import { LandingPage } from "./landing";
+import {
+  WorkspaceView,
+  defaultPreferences,
+  pageLabels,
+  workspacePages,
+  projectCounts,
+  date,
+} from "./workspace-views";
+import type {
+  WorkspacePage,
+  WorkspaceData,
+  Preferences,
+} from "./workspace-views";
 import "./style.css";
+import "./workspace.css";
 
-type IconKind = "shield" | "grid" | "plus" | "search" | "arrow" | "refresh";
+type IconKind =
+  | "shield"
+  | "grid"
+  | "plus"
+  | "search"
+  | "arrow"
+  | "refresh"
+  | "overview"
+  | "findings"
+  | "entry-points"
+  | "dependencies"
+  | "history"
+  | "reports"
+  | "settings";
 
 function Icon({
   kind,
@@ -21,6 +49,13 @@ function Icon({
     search: "M21 21l-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0",
     arrow: "M7 17 17 7 M7 7h10v10",
     refresh: "M20 7v5h-5 M4 17v-5h5 M6 6a8 8 0 0 1 14 6 M18 18A8 8 0 0 1 4 12",
+    overview: "M3 13h7v8H3z M14 3h7v18h-7z M3 3h7v6H3z",
+    findings: "M12 3 2 21h20L12 3Z M12 9v5 M12 17v.1",
+    "entry-points": "M3 5h6v6H3z M15 13h6v6h-6z M9 8h8v5 M6 11v7h9",
+    dependencies: "m12 2 9 5-9 5-9-5 9-5Z M3 7v10l9 5 9-5V7 M12 12v10",
+    history: "M3 11a9 9 0 1 1 2 7 M3 4v7h7 M12 7v5l3 2",
+    reports: "M5 3h10l4 4v14H5V3Z M14 3v5h5 M8 12h8 M8 16h6",
+    settings: "M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6",
   };
   return (
     <svg
@@ -267,14 +302,97 @@ type ProjectModal =
   { type: "create" } | { type: "edit" | "delete"; project: ApiProject };
 
 function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
+  const [section, setSection] = useState<WorkspacePage>(() => {
+    const key = window.location.hash.slice(1).split(/[/?]/)[0];
+    return workspacePages.includes(key as WorkspacePage)
+      ? (key as WorkspacePage)
+      : "projects";
+  });
+  const [navigation, setNavigation] = useState(window.location.hash);
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [workspace, setWorkspace] = useState<WorkspaceData>({
+    projects: [],
+    generated_at: "",
+  });
+  const [workspaceError, setWorkspaceError] = useState("");
+  const [workspaceLoading, setWorkspaceLoading] = useState(true);
+  const [preferences, setPreferences] =
+    useState<Preferences>(defaultPreferences);
+  const [preferencesReady, setPreferencesReady] = useState(false);
+  const workspaceNumber = useRef(0);
+  async function loadWorkspace() {
+    const number = ++workspaceNumber.current;
+    setWorkspaceLoading(true);
+    setWorkspaceError("");
+    try {
+      const result = await request<WorkspaceData>("/workspace");
+      if (number === workspaceNumber.current) setWorkspace(result);
+    } catch (e) {
+      if (number === workspaceNumber.current)
+        setWorkspaceError(
+          e instanceof Error ? e.message : "Unable to load workspace.",
+        );
+    } finally {
+      if (number === workspaceNumber.current) setWorkspaceLoading(false);
+    }
+  }
+  useEffect(() => {
+    let live = true;
+    const initialHash = window.location.hash;
+    request<Preferences>("/workspace/preferences")
+      .then((p) => {
+        if (!live) return;
+        setPreferences(p);
+        if (
+          !initialHash &&
+          window.location.hash === initialHash &&
+          p.default_page === "overview"
+        )
+          window.location.hash = "overview";
+      })
+      .catch((e) => {
+        if (live)
+          setWorkspaceError(
+            e instanceof Error ? e.message : "Unable to load preferences.",
+          );
+      })
+      .finally(() => {
+        if (live) setPreferencesReady(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape") setNavigationOpen(false);
+    }
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, []);
+  useEffect(() => {
+    void loadWorkspace();
+    return () => {
+      workspaceNumber.current += 1;
+    };
+  }, [navigation]);
   const [selectedId, setSelectedId] = useState<number | null>(() => {
-    const match = window.location.hash.match(/^#projects\/(\d+)$/);
+    const match = window.location.hash.match(/^#projects\/(\d+)(?:\?.*)?$/);
     return match ? Number(match[1]) : null;
   });
   useEffect(() => {
     function navigate() {
-      const match = window.location.hash.match(/^#projects\/(\d+)$/);
+      const match = window.location.hash.match(/^#projects\/(\d+)(?:\?.*)?$/);
       setSelectedId(match ? Number(match[1]) : null);
+      const key = window.location.hash.slice(1).split(/[/?]/)[0];
+      setSection(
+        workspacePages.includes(key as WorkspacePage)
+          ? (key as WorkspacePage)
+          : "projects",
+      );
+      setNavigation(window.location.hash);
+      setNavigationOpen(false);
+      window.scrollTo({ top: 0 });
     }
     window.addEventListener("hashchange", navigate);
     return () => window.removeEventListener("hashchange", navigate);
@@ -287,6 +405,7 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
   const [notice, setNotice] = useState("");
   const loadNumber = useRef(0);
   async function load() {
+    void loadWorkspace();
     const current = ++loadNumber.current;
     setLoading(true);
     setError(null);
@@ -343,7 +462,10 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
   const selectedProject = projects.find((project) => project.id === selectedId);
   return (
     <div className="shell">
-      <aside className="sidebar">
+      <aside
+        className={`sidebar${navigationOpen ? " sidebar-open" : ""}`}
+        id="workspace-navigation"
+      >
         <a className="brand" href="/" aria-label="API Guardian home">
           <span className="brand-icon">
             <Icon kind="shield" />
@@ -352,10 +474,44 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
             API Guardian<small>YOUR API WORKSPACE</small>
           </span>
         </a>
-        <div className="workspace-label">WORKSPACE</div>
-        <a className="nav-active" href="#" aria-current="page">
-          <Icon kind="grid" /> Projects <span>{projects.length}</span>
-        </a>
+        <nav className="workspace-navigation" aria-label="Workspace navigation">
+          {(
+            [
+              ["WORKSPACE", ["overview", "projects"]],
+              [
+                "SECURITY",
+                [
+                  "findings",
+                  "entry-points",
+                  "dependencies",
+                  "history",
+                  "reports",
+                ],
+              ],
+              ["ACCOUNT", ["settings"]],
+            ] as [string, WorkspacePage[]][]
+          ).map(([group, pages]) => (
+            <div key={group}>
+              <div className="workspace-label">{group}</div>
+              {pages.map((page) => (
+                <a
+                  key={page}
+                  className={`workspace-nav-link${section === page ? " nav-active" : ""}`}
+                  href={`#${page}`}
+                  aria-label={pageLabels[page]}
+                  aria-current={section === page ? "page" : undefined}
+                  onClick={() => setNavigationOpen(false)}
+                >
+                  <Icon kind={page === "projects" ? "grid" : page} />
+                  <span className="nav-text">{pageLabels[page]}</span>
+                  {page === "projects" && (
+                    <span className="nav-count">{projects.length}</span>
+                  )}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
         <div className="sidebar-note">
           <Icon kind="shield" />
           <strong>A clearer view of your APIs</strong>
@@ -367,7 +523,7 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
         <div className="sidebar-footer">
           <span className="avatar">AG</span>
           <div>
-            {user.username}
+            {preferences.display_name || user.username}
             <small>Your personal workspace</small>
           </div>
         </div>
@@ -375,7 +531,17 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
       <div className="main-area">
         <header className="topbar">
           <span>
-            Workspace <span className="slash">/</span> <strong>Projects</strong>
+            <button
+              className="mobile-nav-toggle secondary"
+              aria-label="Toggle workspace navigation"
+              aria-expanded={navigationOpen}
+              aria-controls="workspace-navigation"
+              onClick={() => setNavigationOpen(!navigationOpen)}
+            >
+              ☰
+            </button>
+            Workspace <span className="slash">/</span>{" "}
+            <strong>{pageLabels[section]}</strong>
           </span>
           <div className="account-controls">
             <span className="topbar-label">{user.username}</span>
@@ -388,8 +554,12 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
           {selectedId !== null ? (
             selectedProject ? (
               <ProjectWorkspace
-                key={selectedProject.id}
+                key={`${selectedProject.id}:${navigation}`}
                 project={selectedProject}
+                initialEntryId={
+                  new URLSearchParams(navigation.split("?")[1]).get("entry") ||
+                  ""
+                }
               />
             ) : (
               <div className="state">
@@ -399,6 +569,36 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
                 </a>
               </div>
             )
+          ) : section !== "projects" ? (
+            <>
+              {workspaceError && (
+                <div className="error" role="alert">
+                  {workspaceError}
+                  <button
+                    className="secondary"
+                    onClick={() => void loadWorkspace()}
+                  >
+                    Retry workspace
+                  </button>
+                </div>
+              )}
+              {(workspaceLoading && !workspace.generated_at) ||
+              !preferencesReady ? (
+                <div className="state" role="status">
+                  Loading workspace…
+                </div>
+              ) : (
+                <WorkspaceView
+                  key={navigation}
+                  page={section}
+                  data={workspace}
+                  preferences={preferences}
+                  username={user.username}
+                  onReload={loadWorkspace}
+                  onPreferences={setPreferences}
+                />
+              )}
+            </>
           ) : (
             <>
               <div className="page-heading">
@@ -408,7 +608,7 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
                     API projects<span>.</span>
                   </h1>
                   <p className="subtitle">
-                    Find authentication gaps in the APIs you’re building.
+                    Your source, entry points and security reviews in one place.
                   </p>
                 </div>
                 <button
@@ -429,18 +629,33 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
                   <small>Registered in your workspace</small>
                 </div>
                 <div>
-                  <span>Source analysis</span>
-                  <strong>Python</strong>
-                  <small>FastAPI, Flask and Django</small>
+                  <span>Entry points discovered</span>
+                  <strong>
+                    {workspaceLoading && !workspace.generated_at
+                      ? "…"
+                      : workspaceError
+                        ? "—"
+                        : workspace.projects.reduce(
+                            (n, p) => n + projectCounts(p).endpoints,
+                            0,
+                          )}
+                  </strong>
+                  <small>
+                    <a href="#entry-points">
+                      Explore the workspace inventory →
+                    </a>
+                  </small>
                 </div>
                 <div className="inventory-note">
                   <span className="mini-icon">
                     <Icon kind="shield" />
                   </span>
-                  <h2>Inspect your code</h2>
+                  <h2>Review priorities</h2>
                   <p>
-                    Upload a ZIP or import from GitHub to discover entry points
-                    and review authentication signals.
+                    {workspaceError
+                      ? "Workspace summaries are unavailable. Refresh to retry."
+                      : `${workspace.projects.reduce((n, p) => n + projectCounts(p).pending, 0)} source signals awaiting review.`}{" "}
+                    <a href="#findings">Open findings →</a>
                   </p>
                 </div>
               </section>
@@ -526,58 +741,115 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
                   )}
                 {!loading && (
                   <div className="project-grid">
-                    {filtered.map((project) => (
-                      <article
-                        className="project-card"
-                        key={project.id}
-                        aria-label={project.name}
-                      >
-                        <div className="card-top">
-                          <span className="project-icon">
-                            {project.name.slice(0, 2).toUpperCase()}
-                          </span>
-                          <span className="project-id">
-                            PROJECT {String(project.id).padStart(3, "0")}
-                          </span>
-                        </div>
-                        <h3>
-                          <a
-                            className="project-title-link"
-                            href={`#projects/${project.id}`}
-                          >
-                            {project.name}
-                          </a>
-                        </h3>
-                        <p className="base-url">Python · Source analysis</p>
-                        <p className="description">
-                          {project.description ||
-                            "Add a description to give this API some context."}
-                        </p>
-                        <div className="card-footer">
-                          <a
-                            className="workspace-link"
-                            href={`#projects/${project.id}`}
-                          >
-                            Open analysis →
-                          </a>
-                          <button
-                            className="text-button"
-                            onClick={() => setModal({ type: "edit", project })}
-                          >
-                            Edit project{" "}
-                            <Icon kind="arrow" width="16" height="16" />
-                          </button>
-                          <button
-                            className="delete-button"
-                            onClick={() =>
-                              setModal({ type: "delete", project })
-                            }
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </article>
-                    ))}
+                    {filtered.map((project) => {
+                      const item = workspace.projects.find(
+                        (p) => p.project.id === project.id,
+                      );
+                      return (
+                        <article
+                          className="project-card"
+                          key={project.id}
+                          aria-label={project.name}
+                        >
+                          <div className="card-top">
+                            <span className="project-icon">
+                              {project.name.slice(0, 2).toUpperCase()}
+                            </span>
+                            <span className="project-id">
+                              PROJECT {String(project.id).padStart(3, "0")}
+                            </span>
+                          </div>
+                          <h3>
+                            <a
+                              className="project-title-link"
+                              href={`#projects/${project.id}`}
+                            >
+                              {project.name}
+                            </a>
+                          </h3>
+                          <p className="base-url">
+                            {item?.analysis?.frameworks?.join(" · ") ||
+                              "Python"}{" "}
+                            ·{" "}
+                            {item?.analysis?.github
+                              ? "GitHub"
+                              : item?.analysis
+                                ? "ZIP upload"
+                                : "Source analysis"}
+                          </p>
+                          <p className="description">
+                            {project.description ||
+                              (item?.analysis
+                                ? `Last analyzed ${date(item.analysis.analyzed_at)}`
+                                : "Import source to discover routes and review your code.")}
+                          </p>
+                          <div className="project-analysis-summary">
+                            {item?.analysis ? (
+                              <>
+                                <span>
+                                  <strong>
+                                    {projectCounts(item).endpoints}
+                                  </strong>{" "}
+                                  entry points
+                                </span>
+                                <span>
+                                  <strong>{projectCounts(item).pending}</strong>{" "}
+                                  awaiting review
+                                </span>
+                                <div className="project-severities">
+                                  {["high", "medium", "low"].map((severity) => (
+                                    <span
+                                      key={severity}
+                                      className={`ws-badge ${severity}`}
+                                    >
+                                      {
+                                        item.findings.filter(
+                                          (f) => f.severity === severity,
+                                        ).length
+                                      }{" "}
+                                      {severity}
+                                    </span>
+                                  ))}
+                                </div>
+                              </>
+                            ) : (
+                              <span className="muted">
+                                {workspaceError
+                                  ? "Summary unavailable"
+                                  : workspaceLoading
+                                    ? "Loading analysis summary…"
+                                    : "Not analyzed yet"}
+                              </span>
+                            )}
+                          </div>
+                          <div className="card-footer">
+                            <a
+                              className="workspace-link"
+                              href={`#projects/${project.id}`}
+                            >
+                              Open analysis →
+                            </a>
+                            <button
+                              className="text-button"
+                              onClick={() =>
+                                setModal({ type: "edit", project })
+                              }
+                            >
+                              Edit project{" "}
+                              <Icon kind="arrow" width="16" height="16" />
+                            </button>
+                            <button
+                              className="delete-button"
+                              onClick={() =>
+                                setModal({ type: "delete", project })
+                              }
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </article>
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -618,8 +890,45 @@ function App({ user, signOut }: { user: User; signOut: () => Promise<void> }) {
 
 const root = document.getElementById("root");
 if (!root) throw new Error("The app root element is missing.");
-createRoot(root).render(
-  <AuthGate>
-    {(user, signOut) => <App key={user.id} user={user} signOut={signOut} />}
-  </AuthGate>,
-);
+
+function workspaceRoute() {
+  // Also handle an old project hash opened while the homepage is already loaded.
+  if (
+    window.location.pathname === "/" &&
+    /^#projects\/\d+(?:\?.*)?$/.test(window.location.hash)
+  ) {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `/app${window.location.hash}`,
+    );
+  }
+  return /^\/app\/?$/.test(window.location.pathname);
+}
+
+function ProductEntry() {
+  const [workspaceRequested, setWorkspaceRequested] = useState(workspaceRoute);
+  useEffect(() => {
+    const navigate = () => setWorkspaceRequested(workspaceRoute());
+    window.addEventListener("hashchange", navigate);
+    window.addEventListener("popstate", navigate);
+    return () => {
+      window.removeEventListener("hashchange", navigate);
+      window.removeEventListener("popstate", navigate);
+    };
+  }, []);
+  useEffect(() => {
+    document.title = workspaceRequested
+      ? "API Guardian · Projects"
+      : "API Guardian · Understand your API security";
+  }, [workspaceRequested]);
+  return workspaceRequested ? (
+    <AuthGate>
+      {(user, signOut) => <App key={user.id} user={user} signOut={signOut} />}
+    </AuthGate>
+  ) : (
+    <LandingPage />
+  );
+}
+
+createRoot(root).render(<ProductEntry />);

@@ -1,0 +1,1009 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+.guardian-landing .ag-page {
+  --ink: #e8f1ed;
+  --paper: #0b1716;
+  --surface: #132320;
+  --subtle: #a3b6ae;
+  --line: #31423c;
+  --accent: #7bd4b2;
+  --on-accent: #0b1716;
+  --round: 16px;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    14px/1.6 "DM Sans",
+    sans-serif;
+  isolation: isolate;
+  overflow: clip;
+  position: relative;
+  color-scheme: dark;
+}
+.guardian-landing .ag-page * {
+  box-sizing: border-box;
+}
+.guardian-landing .ag-page h1,
+.guardian-landing .ag-page h2,
+.guardian-landing .ag-page h3,
+.guardian-landing .ag-page p {
+  margin: 0;
+}
+.guardian-landing .ag-nav {
+  height: 86px;
+  padding: 0 var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+  z-index: 2;
+}
+.guardian-landing .ag-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  white-space: nowrap;
+}
+.guardian-landing .ag-brand-mark {
+  width: 30px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+.guardian-landing .ag-brand-mark .landing-icon {
+  width: 18px;
+  height: 18px;
+}
+.guardian-landing .ag-nav-links {
+  display: flex;
+  gap: 26px;
+  font-size: 12px;
+  color: var(--subtle);
+}
+.guardian-landing .ag-nav-links button {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  padding: 10px 0;
+}
+.guardian-landing .ag-cta {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  border: 0;
+  border-radius: calc(var(--round) * 0.5);
+  padding: 14px 22px;
+  font:
+    600 13px/1.4 "DM Sans",
+    sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  min-height: 44px;
+  white-space: nowrap;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.guardian-landing .ag-cta:hover {
+  filter: brightness(1.1);
+}
+.guardian-landing .ag-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  box-shadow: none;
+}
+.guardian-landing .ag-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+}
+.guardian-landing .ag-tag {
+  font:
+    500 11px/1.5 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--accent);
+}
+.guardian-landing .ag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+.guardian-landing .ag-copy {
+  color: var(--subtle);
+  font-size: 15px;
+  line-height: 1.8;
+  max-width: 430px;
+  margin-top: 22px !important;
+}
+.guardian-landing .ag-fine {
+  font-size: 11px;
+  color: var(--subtle);
+  margin-top: 16px !important;
+}
+.guardian-landing .ag-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 42px;
+  align-items: center;
+}
+.guardian-landing .ag-section {
+  padding: 56px var(--edge);
+}
+.guardian-landing .ag-section h2 {
+  font:
+    500 30px/1.2 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -1px;
+}
+.guardian-landing .ag-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 28px;
+}
+.guardian-landing .ag-three h3 {
+  font-size: 15px;
+  margin: 12px 0 7px;
+}
+.guardian-landing .ag-three p {
+  font-size: 12px;
+  color: var(--subtle);
+  line-height: 1.8;
+}
+.guardian-landing .ag-kicker {
+  font:
+    500 11px/1.5 "IBM Plex Mono",
+    monospace;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+.guardian-landing .ag-footer {
+  padding: 25px var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border-top: 1px solid var(--line);
+  color: var(--subtle);
+  font-size: 11px;
+}
+.guardian-landing .ag-frameworks {
+  display: flex;
+  justify-content: center;
+  gap: 29px;
+  flex-wrap: wrap;
+  padding: 23px var(--edge);
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  color: var(--subtle);
+}
+.guardian-landing .ag-frameworks strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.guardian-landing .ag-window {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  overflow: hidden;
+  box-shadow: 0 26px 70px #0005;
+}
+.guardian-landing .ag-window-top {
+  padding: 15px 18px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: space-between;
+  align-items: center;
+  font:
+    11px/1.5 "IBM Plex Mono",
+    monospace;
+  color: var(--subtle);
+}
+.guardian-landing .ag-dots {
+  display: flex;
+  gap: 5px;
+}
+.guardian-landing .ag-dots b {
+  height: 5px;
+  width: 5px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.guardian-landing .ag-code {
+  font:
+    11px/2 "IBM Plex Mono",
+    monospace;
+  padding: 20px 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.guardian-landing .ag-code em {
+  font-style: normal;
+  color: var(--accent);
+}
+.guardian-landing .ag-code .ag-line {
+  display: block;
+  padding: 0 8px;
+  margin: 0 -8px;
+  border-left: 2px solid #c48b45;
+  background: #443822;
+}
+.guardian-landing .ag-finding {
+  margin: 0 17px 17px;
+  padding: 16px;
+  border-radius: 8px;
+  background: #30271b;
+  border: 1px solid #6a5536;
+  font-size: 12px;
+}
+.guardian-landing .ag-finding p {
+  color: var(--subtle);
+  font-size: 11px;
+  margin-top: 5px;
+}
+.guardian-landing .ag-end {
+  padding: 32px var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+.guardian-landing .ag-end h2 {
+  font:
+    500 26px/1.3 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -1px;
+}
+.guardian-landing .ag-toast {
+  display: none;
+  margin: 0 var(--edge) 18px;
+  padding: 13px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.guardian-landing .sentinel {
+  --accent: #7bd4b2;
+  --paper: #0b1716;
+  --surface: #132320;
+}
+.guardian-landing .sentinel .ag-nav {
+  border-bottom: 1px solid var(--line);
+}
+.guardian-landing .sentinel .ag-hero {
+  padding: 78px var(--edge) 72px;
+  position: relative;
+}
+.guardian-landing .sentinel h1 {
+  font:
+    500 59px/1.06 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -3px;
+  margin-top: 22px;
+}
+.guardian-landing .sentinel h1 span {
+  color: var(--accent);
+}
+.guardian-landing .sentinel .ag-window {
+  transform: rotate(-2deg);
+  position: relative;
+}
+.guardian-landing .sentinel .ag-window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    at top right,
+    color-mix(in srgb, var(--accent) 10%, transparent),
+    transparent 55%
+  );
+  pointer-events: none;
+}
+.guardian-landing .sentinel .ag-path {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: 20px;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  color: var(--subtle);
+}
+.guardian-landing .sentinel .ag-path span {
+  padding: 8px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.guardian-landing .sentinel .ag-three > div {
+  border-top: 2px solid var(--line);
+  padding-top: 18px;
+}
+.guardian-landing .sentinel .ag-three .landing-icon {
+  color: var(--accent);
+  width: 21px;
+  height: 21px;
+}
+.guardian-landing .sentinel .ag-end {
+  background: #142a23;
+}
+
+@media (max-width: 760px) {
+  .guardian-landing .ag-nav {
+    height: 76px;
+    padding-left: 5%;
+    padding-right: 5%;
+    gap: 12px;
+  }
+  .guardian-landing .ag-nav-links {
+    display: none;
+  }
+  .guardian-landing .ag-brand {
+    font-size: 16px;
+  }
+  .guardian-landing .ag-cta {
+    padding: 13px 17px;
+    font-size: 12px;
+    gap: 10px;
+  }
+  .guardian-landing .ag-copy {
+    font-size: 14px;
+    max-width: 500px;
+  }
+  .guardian-landing .ag-three {
+    gap: 19px;
+  }
+  .guardian-landing .ag-section {
+    padding: 35px 6%;
+  }
+  .guardian-landing .ag-section h2 {
+    font-size: 26px;
+  }
+  .guardian-landing .ag-end {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .guardian-landing .ag-frameworks {
+    gap: 15px;
+    font-size: 11px;
+  }
+  .guardian-landing .sentinel .ag-window {
+    max-width: 500px;
+    width: 100%;
+    margin: auto;
+    transform: none;
+  }
+}
+@media (max-width: 440px) {
+  .guardian-landing .ag-three {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .guardian-landing .sentinel .ag-three > div {
+    padding-top: 12px;
+  }
+  .guardian-landing .ag-three h3 {
+    margin: 6px 0;
+  }
+  .guardian-landing .ag-end h2 {
+    font-size: 23px;
+  }
+  .guardian-landing .ag-footer {
+    flex-wrap: wrap;
+  }
+  .guardian-landing .ag-brand-mark {
+    width: 25px;
+    height: 29px;
+  }
+  .guardian-landing .ag-nav {
+    gap: 8px;
+  }
+  .guardian-landing .ag-nav .ag-cta {
+    padding: 11px 14px;
+  }
+}
+.guardian-landing .sentinel .ag-walkthrough {
+  padding: 76px var(--edge);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.guardian-landing .sentinel .ag-wide-heading {
+  max-width: 580px;
+  margin-bottom: 36px;
+}
+.guardian-landing .sentinel .ag-wide-heading h2 {
+  font:
+    500 38px/1.13 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -1.7px;
+  margin: 14px 0 17px;
+}
+.guardian-landing .sentinel .ag-wide-heading > p {
+  font-size: 14px;
+  color: var(--subtle);
+  line-height: 1.85;
+  max-width: 520px;
+}
+.guardian-landing .sentinel .ag-walk-grid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 46px;
+  align-items: start;
+}
+.guardian-landing .sentinel .ag-walk-steps {
+  display: grid;
+  gap: 12px;
+}
+.guardian-landing .sentinel .ag-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  text-align: left;
+  padding: 19px 16px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--round);
+  color: var(--ink);
+  font: inherit;
+}
+.guardian-landing .sentinel .ag-step[aria-pressed="true"] {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.guardian-landing .sentinel .ag-step-no {
+  width: 27px;
+  height: 27px;
+  flex: 0 0 27px;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--subtle);
+  display: grid;
+  place-items: center;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+}
+.guardian-landing .sentinel .ag-step[aria-pressed="true"] .ag-step-no {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+.guardian-landing .sentinel .ag-step strong {
+  font:
+    500 17px/1.4 "Space Grotesk",
+    sans-serif;
+  display: block;
+  margin-bottom: 7px;
+}
+.guardian-landing .sentinel .ag-step small {
+  display: block;
+  color: var(--subtle);
+  font:
+    12px/1.85 "DM Sans",
+    sans-serif;
+}
+.guardian-landing .sentinel .ag-work-preview {
+  min-height: 354px;
+  transform: none;
+  box-shadow: 0 20px 50px #0003;
+}
+.guardian-landing .sentinel .ag-work-pane {
+  padding: 25px;
+  min-height: 303px;
+}
+.guardian-landing .sentinel .ag-import-modes {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 11px;
+  color: var(--subtle);
+  padding-bottom: 12px;
+}
+.guardian-landing .sentinel .ag-import-modes strong {
+  font-weight: 500;
+  color: var(--accent);
+}
+.guardian-landing .sentinel .ag-dropzone {
+  margin-top: 20px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 27px 15px;
+  gap: 10px;
+}
+.guardian-landing .sentinel .ag-dropzone .landing-icon {
+  height: 27px;
+  width: 27px;
+  color: var(--accent);
+}
+.guardian-landing .sentinel .ag-dropzone strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.guardian-landing .sentinel .ag-dropzone small {
+  font-size: 11px;
+  color: var(--subtle);
+}
+.guardian-landing .sentinel .ag-work-caption {
+  font-size: 11px;
+  color: var(--subtle);
+  margin-top: 17px;
+}
+.guardian-landing .sentinel .ag-request-tag {
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  color: var(--accent);
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.guardian-landing .sentinel .ag-mini-trace {
+  display: grid;
+  gap: 13px;
+  margin-top: 18px;
+}
+.guardian-landing .sentinel .ag-mini-trace > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-left: 2px solid var(--line);
+  padding: 5px 0 5px 14px;
+}
+.guardian-landing .sentinel .ag-mini-trace code {
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.guardian-landing .sentinel .ag-mini-trace small {
+  font-size: 11px;
+  color: var(--subtle);
+  display: block;
+  margin-top: 4px;
+}
+.guardian-landing .sentinel .ag-mini-trace > div:last-child {
+  border-left-color: var(--accent);
+}
+.guardian-landing .sentinel .ag-guidance {
+  font-size: 13px;
+  margin: 15px 0;
+}
+.guardian-landing .sentinel .ag-pattern {
+  font:
+    11px/1.9 "IBM Plex Mono",
+    monospace;
+  white-space: pre-wrap;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.guardian-landing .sentinel .ag-depth {
+  padding: 76px var(--edge);
+  position: relative;
+}
+.guardian-landing .sentinel .ag-depth-grid {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 55px;
+  align-items: start;
+}
+.guardian-landing .sentinel .ag-depth-visual {
+  background: #122c22;
+  border: 1px solid var(--line);
+  padding: 27px;
+  border-radius: var(--round);
+  margin-top: 28px;
+  min-height: 235px;
+  position: relative;
+  overflow: hidden;
+}
+.guardian-landing .sentinel .ag-depth-visual::after {
+  content: "";
+  position: absolute;
+  right: -45px;
+  top: -25px;
+  width: 195px;
+  height: 195px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow:
+    0 0 0 20px color-mix(in srgb, var(--accent) 4%, transparent),
+    0 0 0 43px color-mix(in srgb, var(--accent) 3%, transparent);
+  pointer-events: none;
+}
+.guardian-landing .sentinel .ag-depth-visual > .landing-icon {
+  width: 33px;
+  height: 33px;
+  color: var(--accent);
+  margin: 6px 0 25px;
+}
+.guardian-landing .sentinel .ag-depth-visual strong {
+  display: block;
+  position: relative;
+  z-index: 1;
+  font:
+    500 24px/1.2 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -0.7px;
+  max-width: 240px;
+}
+.guardian-landing .sentinel .ag-depth-visual p {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  color: var(--subtle);
+  margin-top: 12px;
+  max-width: 250px;
+  line-height: 1.8;
+}
+.guardian-landing .sentinel .ag-layer-list {
+  padding-top: 3px;
+}
+.guardian-landing .sentinel .ag-layer {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 13px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.guardian-landing .sentinel .ag-layer:first-child {
+  padding-top: 0;
+}
+.guardian-landing .sentinel .ag-layer-no {
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  color: var(--accent);
+  margin-top: 4px;
+}
+.guardian-landing .sentinel .ag-layer h3 {
+  font:
+    500 18px/1.4 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -0.3px;
+}
+.guardian-landing .sentinel .ag-layer p {
+  font-size: 12px;
+  line-height: 1.85;
+  color: var(--subtle);
+  margin-top: 5px;
+}
+.guardian-landing .sentinel .ag-layer-badge {
+  display: inline-block;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px 7px;
+  margin: 8px 0 0;
+  color: var(--subtle);
+}
+.guardian-landing .sentinel .ag-dependencies {
+  margin-top: 35px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--round);
+  padding: 23px 27px;
+  background: var(--surface);
+}
+.guardian-landing .sentinel .ag-dependencies > .landing-icon {
+  width: 25px;
+  height: 25px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.guardian-landing .sentinel .ag-dependencies h3 {
+  font:
+    500 18px/1.4 "Space Grotesk",
+    sans-serif;
+}
+.guardian-landing .sentinel .ag-dependencies p {
+  font-size: 12px;
+  color: var(--subtle);
+  line-height: 1.8;
+  margin-top: 5px;
+}
+.guardian-landing .sentinel .ag-questions {
+  padding: 50px var(--edge);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 55px;
+}
+.guardian-landing .sentinel .ag-questions h2 {
+  font:
+    500 31px/1.17 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -1px;
+  margin-top: 12px;
+}
+.guardian-landing .sentinel .ag-questions details {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+}
+.guardian-landing .sentinel .ag-questions details:first-child {
+  padding-top: 0;
+}
+.guardian-landing .sentinel .ag-questions summary {
+  font-size: 13px;
+  font-weight: 500;
+}
+.guardian-landing .sentinel .ag-questions details p {
+  font-size: 12px;
+  color: var(--subtle);
+  line-height: 1.85;
+  margin-top: 11px;
+}
+.guardian-landing .sentinel .ag-end {
+  padding: 43px var(--edge);
+}
+@media (max-width: 760px) {
+  .guardian-landing .sentinel .ag-walkthrough,
+  .guardian-landing .sentinel .ag-depth {
+    padding: 45px 6%;
+  }
+  .guardian-landing .sentinel .ag-wide-heading h2 {
+    font-size: 31px;
+    letter-spacing: -1.1px;
+  }
+  .guardian-landing .sentinel .ag-walk-grid,
+  .guardian-landing .sentinel .ag-depth-grid,
+  .guardian-landing .sentinel .ag-questions {
+    grid-template-columns: 1fr;
+    gap: 27px;
+  }
+  .guardian-landing .sentinel .ag-work-pane {
+    padding: 21px;
+  }
+  .guardian-landing .sentinel .ag-step {
+    padding: 15px 13px;
+  }
+  .guardian-landing .sentinel .ag-work-preview {
+    min-height: 345px;
+  }
+  .guardian-landing .sentinel .ag-depth-visual {
+    min-height: 200px;
+  }
+  .guardian-landing .sentinel .ag-dependencies {
+    align-items: flex-start;
+    padding: 21px;
+    gap: 15px;
+  }
+  .guardian-landing .sentinel .ag-questions {
+    padding: 38px 6%;
+  }
+}
+.guardian-landing .sentinel .ag-ai {
+  --ai-ink: #edf8f1;
+  --ai-muted: #b1c7bc;
+  --ai-accent: #93dfc1;
+  padding: 72px var(--edge);
+  background: #10251f;
+  color: var(--ai-ink);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 35px;
+  align-items: center;
+}
+.guardian-landing .sentinel .ag-ai .ag-tag {
+  color: var(--ai-accent);
+}
+.guardian-landing .sentinel .ag-ai h2 {
+  font:
+    500 53px/1.06 "Space Grotesk",
+    sans-serif;
+  letter-spacing: -2px;
+  margin: 23px 0;
+}
+.guardian-landing .sentinel .ag-ai h2 span {
+  color: var(--ai-accent);
+}
+.guardian-landing .sentinel .ag-ai-copy {
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--ai-muted);
+  max-width: 470px;
+}
+.guardian-landing .sentinel .ag-ai-points {
+  display: flex;
+  gap: 21px;
+  flex-wrap: wrap;
+  margin-top: 28px;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  color: var(--ai-accent);
+}
+.guardian-landing .sentinel .ag-ai-emblem {
+  position: relative;
+  min-height: 310px;
+  display: grid;
+  place-items: center;
+}
+.guardian-landing .sentinel .ag-ai-ring {
+  width: 220px;
+  height: 220px;
+  border: 1px solid color-mix(in srgb, var(--ai-accent) 25%, transparent);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    0 0 0 32px color-mix(in srgb, var(--ai-accent) 3%, transparent),
+    0 0 0 65px color-mix(in srgb, var(--ai-accent) 2%, transparent);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ai-accent) 14%, transparent),
+    transparent 70%
+  );
+}
+.guardian-landing .sentinel .ag-ai-core {
+  width: 92px;
+  height: 92px;
+  border-radius: 25px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ai-accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ai-accent) 35%, transparent);
+  transform: rotate(-9deg);
+  color: var(--ai-accent);
+}
+.guardian-landing .sentinel .ag-ai-core :is(.landing-icon, svg) {
+  width: 43px;
+  height: 43px;
+  transform: rotate(9deg);
+}
+.guardian-landing .sentinel .ag-ai-chip {
+  position: absolute;
+  font:
+    11px "IBM Plex Mono",
+    monospace;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--ai-accent) 25%, transparent);
+  border-radius: 8px;
+  color: var(--ai-ink);
+  background: #16382c;
+}
+.guardian-landing .sentinel .ag-ai-chip:nth-child(2) {
+  top: 27px;
+  left: 7%;
+}
+.guardian-landing .sentinel .ag-ai-chip:nth-child(3) {
+  top: 126px;
+  right: 0;
+}
+.guardian-landing .sentinel .ag-ai-chip:nth-child(4) {
+  bottom: 24px;
+  left: 9%;
+}
+@media (max-width: 760px) {
+  .guardian-landing .sentinel .ag-ai {
+    grid-template-columns: 1fr;
+    padding: 48px 6%;
+    gap: 10px;
+  }
+  .guardian-landing .sentinel .ag-ai h2 {
+    font-size: 39px;
+    letter-spacing: -1.5px;
+  }
+  .guardian-landing .sentinel .ag-ai-copy {
+    font-size: 14px;
+  }
+  .guardian-landing .sentinel .ag-ai-emblem {
+    min-height: 290px;
+    max-width: 360px;
+    width: 100%;
+    margin: auto;
+  }
+  .guardian-landing .sentinel .ag-ai-ring {
+    width: 180px;
+    height: 180px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guardian-landing * {
+    scroll-behavior: auto !important;
+  }
+}
+
+.guardian-landing {
+  --edge: max(5.4%, calc((100% - 1180px) / 2));
+}
+.guardian-landing a {
+  text-decoration: none;
+}
+.guardian-landing .ag-nav-links a {
+  color: inherit;
+  padding: 10px 0;
+}
+@media (max-width: 760px) {
+  .guardian-landing .ag-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .guardian-landing .sentinel .ag-hero {
+    padding: 38px 6%;
+  }
+  .guardian-landing .sentinel h1 {
+    font-size: 49px;
+    letter-spacing: -2.5px;
+  }
+}
+.guardian-landing .landing-icon {
+  flex-shrink: 0;
+  display: block;
+}
+.guardian-landing .ag-public-content {
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+}
+.guardian-landing .ag-public-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--paper);
+}
+.guardian-landing .ag-skip {
+  position: absolute;
+  left: 16px;
+  top: -80px;
+  z-index: 40;
+  background: #fff;
+  color: #14272c;
+  padding: 12px 18px;
+  border: 1px solid #167b65;
+  border-radius: 6px;
+}
+.guardian-landing .ag-skip:focus {
+  top: 12px;
+}
+.guardian-landing [id] {
+  scroll-margin-top: 20px;
+}
+html:has(.guardian-landing) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.guardian-landing) {
+    scroll-behavior: auto;
+  }
+}

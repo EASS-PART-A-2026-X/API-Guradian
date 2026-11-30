@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import type { Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test("source ZIP discovers entry points with evidence and persists the last good report", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/app");
   await fillProject(page, "Source project");
   await page
     .getByRole("button", { name: "Create project", exact: true })
@@ -401,7 +401,7 @@ test("older reports explain that source must be uploaded again", async ({
 test("accounts register, sign out, sign in, and see only their own projects", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/app");
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Welcome back" }),
@@ -474,7 +474,7 @@ test("accounts register, sign out, sign in, and see only their own projects", as
 test("expired sessions return to sign-in and clear the account workspace", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/app");
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   await page.context().clearCookies();
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
@@ -497,7 +497,7 @@ test("register, persist across reload, search, edit, and delete through the real
   page,
 }) => {
   const request = page.request;
-  await page.goto("/");
+  await page.goto("/app");
   await expect(
     page.getByRole("heading", { name: "Make room for your first API" }),
   ).toBeVisible();
@@ -547,7 +547,7 @@ test("register, persist across reload, search, edit, and delete through the real
 test("backend validation preserves the draft and allows correction", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/app");
   await fillProject(page);
   await page.route("**/api/projects", async (route) => {
     const body = route.request().postDataJSON();
@@ -571,7 +571,7 @@ test("backend outage shows recovery guidance and refresh reconnects", async ({
   page,
 }) => {
   await page.route("**/api/projects", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/app");
   await expect(page.getByRole("alert")).toContainText(
     "Cannot reach the backend",
   );
@@ -586,7 +586,7 @@ test("lost confirmation after a committed write prevents duplicate submission", 
   page,
 }) => {
   const request = page.request;
-  await page.goto("/");
+  await page.goto("/app");
   await fillProject(page);
   let writes = 0;
   await page.route("**/api/projects", async (route) => {
@@ -625,7 +625,7 @@ test("loading state and mobile form remain usable", async ({ page }) => {
     await pending;
     await route.continue();
   });
-  await page.goto("/");
+  await page.goto("/app");
   await expect(page.getByRole("status")).toHaveText("Loading projects…");
   release();
   await expect(

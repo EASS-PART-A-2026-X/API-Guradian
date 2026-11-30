@@ -280,6 +280,12 @@ async def scan_dependencies(
             "Source changed during the dependency lookup. Reload and scan the current source.",
         )
     current.dependency_scan = result
+    from app.workspace_store import record_analysis, seed_previous
+
+    seed_previous(session, project_id, saved)
+    record_analysis(
+        session, project_id, current.model_dump(mode="json"), "dependencies"
+    )
     saved.report_json = current.model_dump_json()
     session.add(saved)
     session.commit()

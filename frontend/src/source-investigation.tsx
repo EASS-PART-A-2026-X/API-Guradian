@@ -325,7 +325,11 @@ export function EndpointInvestigation({
             checks.
           </p>
         )}
-        <CodeFindingCards findings={codeFindings} onNavigate={jump} />
+        <CodeFindingCards
+          findings={codeFindings}
+          onNavigate={jump}
+          aiContext={{ projectId, sha256 }}
+        />
       </section>
       <VerificationPanel
         key={`${sha256}:${entry.id}`}

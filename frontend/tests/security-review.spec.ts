@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { randomUUID } from "node:crypto";
 
 test("dashboard prioritizes findings, trace navigation and suggestions remain source-linked, dependency scan persists", async ({
