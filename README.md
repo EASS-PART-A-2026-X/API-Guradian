@@ -78,6 +78,12 @@ Set `GEMINI_API_KEY` in `.env` if you want AI reviews. Then open separate termin
 powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1 -Service backend
 ```
 
+**Backend — from the `backend` folder with its virtual environment activated:**
+
+```powershell
+python -m uvicorn app.main:app --reload --port 8000
+```
+
 **AI service — from the repository root:**
 
 ```powershell
